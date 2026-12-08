@@ -153,7 +153,7 @@ print(opt.last)
 
 ## 6. 저장 위치와 재현
 
-작업 저장소는 `iES-Rust`다. 공개 GitHub에 마지막으로 푸시한 커밋은 [cd72b0a](https://github.com/BlueYeoul/iES-Rust/commit/cd72b0a87937a0eb6c48e7d648f2151f66d5f82e)다. 이후의 탐색 알고리즘, 실험, 역전파 비교 계획과 이 기록은 **로컬에만 저장**했다. 현재 실행 중인 학습은 없다.
+작업 저장소는 `iES-Rust`([BlueYeoul/iES-Rust](https://github.com/BlueYeoul/iES-Rust))다. 역전파 주 비교와 순전파 전용 ES 심화(`BB-ES` · `LHL-ES`)의 상세 수식·24개 조건 전체 표·과적합/OOD 분석은 [별도 기술 문서](BACKPROP_AND_ES.ko.md)에 정리했다. 현재 실행 중인 학습은 없다.
 
 ```sh
 uv sync --locked --extra nn
