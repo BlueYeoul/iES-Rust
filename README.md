@@ -1,10 +1,11 @@
 # iES-Rust
 
-Gradient-free search for small ternary networks. Rust owns the CPU kernels, model
-state, proposals and readout fitting. Python schedules runs, selects checkpoints,
-compares paired seeds and writes the results. The Rust core has no dependencies.
+Gradient-free search for real, ternary and mixed-weight networks. Rust implements
+the CPU kernels, model state, proposals and readout fitting. Python schedules
+runs, defines custom scalar objectives and compares paired seeds. The Rust core
+has no dependencies.
 
-[한국어 연구 노트](RESEARCH.ko.md) · [Study design](experiments/protocol.md) · [Paired results](results/summary.csv) · [Python types](python/ies_rust/_native.pyi)
+[실수와 삼진 비교](PRECISION.ko.md) · [삼진 연구 노트](RESEARCH.ko.md) · [Study design](experiments/precision-plan.md) · [Python types](python/ies_rust/_native.pyi)
 
 ## Quick start
 
@@ -24,6 +25,86 @@ After editing Rust sources, run `uv run --locked maturin develop --release --loc
 to refresh the extension. The standalone Rust API is in [ies-core](crates/core/src/lib.rs).
 The package is distributed from this repository. No package registry is required
 for iES-Rust itself.
+
+## Continuous search and mixed precision
+
+The scalar interface needs three losses per step. You can use a custom
+objective without providing gradients, features or linear-layer access.
+
+```python
+from ies_rust import RealSearch
+
+search = RealSearch([0.0, 0.0], seed=7)
+for step in range(150):
+    candidates = search.ask(radius=0.5 * 0.97**step, edits=2)
+    search.tell([(x - 0.37)**2 + (y + 0.83)**2 for x, y in candidates])
+print(search.weights)
+```
+
+Each selected coordinate gets a continuous uniform perturbation in
+[`-radius`, `radius`) and its reflection. The first vector is the parent.
+Score all three on the same samples. The optimizer minimizes finite losses
+and preserves the incumbent on ties. The [scalar experiment](experiments/blackbox.py)
+trains every parameter of a small MLP on two Python-defined objectives.
+
+The supervised CNN uses extra information. It fits a linear head on one
+half-batch and scores each candidate on the other half. Set the two weight
+constraints separately and choose whether to binarize the input.
+
+```python
+from ies_rust import GrayImages, NumericCnn
+
+def epoch(pixels: bytes, labels: bytes):
+    data = GrayImages(pixels, labels, binary=False)
+    model = NumericCnn(seed=4201, filters="real", head="real")
+    accepted, changes = model.epoch(data, "refit", batch=1000, penalty=100.0)
+    return model.checkpoint(), accepted, changes
+```
+
+Use `"real"` or `"ternary"` for either domain. This 1-layer CNN expects
+28×28 images. The batch must divide the number of examples and be even.
+The checkpoint is a list of 4,440 f64 values, even in the matched discrete
+control. Save the domain settings alongside the weights and restore into
+the same model. The original `Cnn` keeps its packed ternary format.
+
+### Paired controls with real filters and a real head
+
+On 10 fresh seeds with grayscale input and L2 coefficient 100, mean test
+accuracy (%) was as follows. The two search arms test the same number of
+structural proposals and use the same number of readout sweeps.
+
+| Dataset | Three sweeps shared | One sweep per candidate | Paired gain (pp) | Frozen + ridge | Searched + ridge |
+|---|---:|---:|---:|---:|---:|
+| MNIST | 93.223 | 94.446 | +1.223 | 95.142 | 95.987 |
+| Fashion-MNIST | 80.118 | 81.334 | +1.216 | 83.449 | 84.477 |
+
+The last two columns use an additional full-training ridge solve. This
+follow-up was motivated by unstable unregularized runs. The initial MNIST
+comparison without regularization had a paired 95% interval that included
+zero. Read the [full precision grid](results/precision_summary.csv) and
+[all three penalty settings](results/robustness_summary.csv) before interpreting
+the selected example. There is no matched-time comparison to backpropagation.
+
+```sh
+# Recompute the two comparison tables from published data.
+uv run --locked python experiments/precision_summary.py results/precision.csv
+uv run --locked python experiments/robustness.py --summarize results/robustness.csv
+
+# Run the models again. New records go to runs/.
+uv run --locked python experiments/precision.py --workers 6
+uv run --locked python experiments/robustness.py --workers 6
+uv run --locked python experiments/blackbox.py
+```
+
+The [precision protocol](experiments/precision-plan.md) and
+[follow-up](experiments/precision-followup.md) describe the 280 initial
+CNN runs, 180 additional CNN runs and 20 scalar optimization runs. The
+grayscale and binary controls use the same pooled regions. A ternary
+weight domain restricts values while leaving the arithmetic in f64 for
+this experiment. All 40 binary-input fully ternary controls are checked
+against the original integer kernels by checkpoint and prediction hashes.
+
+## Ternary search and compact models
 
 ### A custom scalar objective
 
@@ -92,7 +173,7 @@ state intact. Five trits fit in one byte, with a partial last byte if needed.
 Working weights use i8. Activations, cached features and statistics use more
 memory than the packed checkpoint.
 
-## What the experiments show
+## Original ternary results
 
 One-layer CNN, 12 branches, 4,440 ternary parameters before any floating-point
 probe. Mean test accuracy (%) over ten matched seeds per dataset.

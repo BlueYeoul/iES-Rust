@@ -1,6 +1,6 @@
 [project]
 name = "ies-rust"
-description = "Rust kernels and Python experiments for discrete ternary neural networks"
+description = "Rust kernels and Python experiments for continuous and discrete neural search"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = []

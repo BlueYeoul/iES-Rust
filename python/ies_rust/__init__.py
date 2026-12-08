@@ -1,5 +1,25 @@
-"""Ternary search and small CPU models implemented in Rust."""
+"""Rust-backed discrete and continuous search kernels."""
 
-from ._native import Cnn, Images, Mqar, Search, pack, unpack
+from ._native import (
+    Cnn,
+    GrayImages,
+    Images,
+    Mqar,
+    NumericCnn,
+    RealSearch,
+    Search,
+    pack,
+    unpack,
+)
 
-__all__ = ["Cnn", "Images", "Mqar", "Search", "pack", "unpack"]
+__all__ = [
+    "Cnn",
+    "GrayImages",
+    "Images",
+    "Mqar",
+    "NumericCnn",
+    "RealSearch",
+    "Search",
+    "pack",
+    "unpack",
+]

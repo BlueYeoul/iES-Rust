@@ -1,4 +1,4 @@
-//! Integer search kernels and small, reproducible learning problems.
+//! Discrete and continuous search kernels and small reproducible learning problems.
 #![forbid(unsafe_code)]
 mod blocks;
 mod kernels;

@@ -47,13 +47,13 @@ def idx(dataset, name, n, images):
     return raw[len(header) :]
 
 
-def load(dataset):
+def load(dataset, factory=Images):
     x = idx(dataset, "train", 60000, True)
     y = idx(dataset, "train", 60000, False)
     t = idx(dataset, "t10k", 10000, True)
     u = idx(dataset, "t10k", 10000, False)
     return (
-        Images(x[: 55000 * 784], y[:55000]),
-        Images(x[55000 * 784 :], y[55000:]),
-        Images(t, u),
+        factory(x[: 55000 * 784], y[:55000]),
+        factory(x[55000 * 784 :], y[55000:]),
+        factory(t, u),
     )

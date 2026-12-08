@@ -1,4 +1,5 @@
 //! Independent ternary CNN branches with a ten-class readout.
+pub mod precision;
 mod readout;
 use crate::{kernels::*, Result};
 const H: usize = 12;

@@ -144,7 +144,7 @@ fn sweep(g: &[i64], b: &[[i64; 10]], w: &mut [i8]) -> usize {
     changes
 }
 
-fn solve(mut a: Vec<f64>, mut b: Vec<[f64; 10]>, lambda: f64) -> Result<Vec<[f64; 10]>> {
+pub(super) fn solve(mut a: Vec<f64>, mut b: Vec<[f64; 10]>, lambda: f64) -> Result<Vec<[f64; 10]>> {
     let n = b.len();
     for i in 0..n {
         a[i * n + i] += lambda;
