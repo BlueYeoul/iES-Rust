@@ -1,0 +1,1815 @@
+{
+  "runs": 1500,
+  "train_forwards": 1516800,
+  "target": "ray",
+  "primary_ce_gain": {
+    "pair": {
+      "gain": 0.14872438031116025,
+      "ci95": [
+        0.13242521291294385,
+        0.16646381234047772
+      ],
+      "flip_p": 0.001953125,
+      "by_seed": [
+        0.19104418768478906,
+        0.14884235829284323,
+        0.13204564529235568,
+        0.1981440948950638,
+        0.14166601160054546,
+        0.11967275663434222,
+        0.12413719111895828,
+        0.17034936131562825,
+        0.11443573417893292,
+        0.1469064620981438
+      ],
+      "holm_p": 0.00390625
+    },
+    "pair_wide": {
+      "gain": 0.19183870964825336,
+      "ci95": [
+        0.17697521410671296,
+        0.20700707066557059
+      ],
+      "flip_p": 0.001953125,
+      "by_seed": [
+        0.22586866484904103,
+        0.16804060822123876,
+        0.18442922137981196,
+        0.2101697106324435,
+        0.18983056867929146,
+        0.15906303970036023,
+        0.20756290632204924,
+        0.22974198744075747,
+        0.15668728443006905,
+        0.18699310482747095
+      ],
+      "holm_p": 0.00390625
+    }
+  },
+  "marked_ce_gain": {},
+  "fashion": {
+    "pair": {
+      "n": 300,
+      "ce": 1.8271299116754096,
+      "accuracy_pct": 35.697,
+      "seconds": 0.13628562,
+      "second_wins": 0,
+      "merge_win_rate": 0.0,
+      "mae": null
+    },
+    "pair_wide": {
+      "n": 300,
+      "ce": 1.8702442410125029,
+      "accuracy_pct": 33.723333333333336,
+      "seconds": 0.13626076,
+      "second_wins": 0,
+      "merge_win_rate": 0.0,
+      "mae": null
+    },
+    "pair_extra": {
+      "n": 300,
+      "ce": 1.7695629684531893,
+      "accuracy_pct": 37.577999999999996,
+      "seconds": 0.17172159,
+      "second_wins": 0,
+      "merge_win_rate": 0.0,
+      "mae": null
+    },
+    "ray_add": {
+      "n": 300,
+      "ce": 1.7715639129321297,
+      "accuracy_pct": 36.83733333333333,
+      "seconds": 0.13649972000000002,
+      "second_wins": 7742,
+      "merge_win_rate": 0.864375,
+      "mae": 0.08409535689158706
+    },
+    "ray": {
+      "n": 300,
+      "ce": 1.6784055313642494,
+      "accuracy_pct": 40.38166666666667,
+      "seconds": 0.14716916333333332,
+      "second_wins": 2993,
+      "merge_win_rate": 0.9540104166666666,
+      "mae": 0.016765086374622977
+    }
+  },
+  "panels": [
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": null,
+      "arms": {
+        "pair": {
+          "n": 100,
+          "ce": 1.6741006976934691,
+          "accuracy_pct": 38.961999999999996,
+          "seconds": 0.13566756,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 100,
+          "ce": 1.6908046039904467,
+          "accuracy_pct": 37.687,
+          "seconds": 0.13552264,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 100,
+          "ce": 1.5845525605155866,
+          "accuracy_pct": 41.693999999999996,
+          "seconds": 0.17018964,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 100,
+          "ce": 1.57794470060631,
+          "accuracy_pct": 41.435,
+          "seconds": 0.13588295,
+          "second_wins": 2160,
+          "merge_win_rate": 0.92421875,
+          "mae": 0.08679762729032485
+        },
+        "ray": {
+          "n": 100,
+          "ce": 1.4361855197674422,
+          "accuracy_pct": 47.144,
+          "seconds": 0.14673034,
+          "second_wins": 252,
+          "merge_win_rate": 0.9978125,
+          "mae": 0.009455020172500156
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "Linear",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.6534478883621908,
+          "accuracy_pct": 44.21,
+          "seconds": 0.0284765,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.6199384591711117,
+          "accuracy_pct": 41.54,
+          "seconds": 0.027028000000000003,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.5412608034665072,
+          "accuracy_pct": 46.96,
+          "seconds": 0.035843599999999996,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.4288263561789196,
+          "accuracy_pct": 49.64,
+          "seconds": 0.028996100000000004,
+          "second_wins": 23,
+          "merge_win_rate": 1.0,
+          "mae": 0.007020603415220014
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.3837550058626114,
+          "accuracy_pct": 52.08,
+          "seconds": 0.0382666,
+          "second_wins": 0,
+          "merge_win_rate": 1.0,
+          "mae": 2.8673244334420646e-15
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "CNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.7719800330006543,
+          "accuracy_pct": 39.760000000000005,
+          "seconds": 0.0976293,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.6862396975245688,
+          "accuracy_pct": 37.93,
+          "seconds": 0.0971481,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.628549357563139,
+          "accuracy_pct": 44.36,
+          "seconds": 0.1215086,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.5431934196736723,
+          "accuracy_pct": 44.88,
+          "seconds": 0.0988951,
+          "second_wins": 83,
+          "merge_win_rate": 0.990625,
+          "mae": 0.01031242717045269
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.4277599880447858,
+          "accuracy_pct": 49.589999999999996,
+          "seconds": 0.109352,
+          "second_wins": 10,
+          "merge_win_rate": 1.0,
+          "mae": 0.0015904402700664458
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "RNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.6258646536870576,
+          "accuracy_pct": 40.95,
+          "seconds": 0.0852466,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.670825635998249,
+          "accuracy_pct": 37.65,
+          "seconds": 0.0857049,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.5451796237571884,
+          "accuracy_pct": 41.97,
+          "seconds": 0.1073123,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.5753707555588738,
+          "accuracy_pct": 42.46,
+          "seconds": 0.08540729999999999,
+          "second_wins": 275,
+          "merge_win_rate": 0.9234375,
+          "mae": 0.08339943236908552
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.4086790330657566,
+          "accuracy_pct": 47.480000000000004,
+          "seconds": 0.09582070000000001,
+          "second_wins": 21,
+          "merge_win_rate": 1.0,
+          "mae": 0.0083728023741269
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "GRU",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.6113726181723156,
+          "accuracy_pct": 39.63,
+          "seconds": 0.0999889,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.5744263684457036,
+          "accuracy_pct": 41.86,
+          "seconds": 0.1010157,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.5319319794377029,
+          "accuracy_pct": 42.510000000000005,
+          "seconds": 0.1267679,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.533053061177625,
+          "accuracy_pct": 41.94,
+          "seconds": 0.1010969,
+          "second_wins": 277,
+          "merge_win_rate": 0.8859375,
+          "mae": 0.09451510350672994
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.3661537774004366,
+          "accuracy_pct": 48.64,
+          "seconds": 0.1130387,
+          "second_wins": 20,
+          "merge_win_rate": 1.0,
+          "mae": 0.0060731140447149775
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "LSTM",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.6153914219828394,
+          "accuracy_pct": 38.61,
+          "seconds": 0.1140498,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.617966083639999,
+          "accuracy_pct": 38.95,
+          "seconds": 0.1151022,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.5401669822336972,
+          "accuracy_pct": 42.36,
+          "seconds": 0.14236759999999998,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.510594255443693,
+          "accuracy_pct": 43.089999999999996,
+          "seconds": 0.11368130000000001,
+          "second_wins": 285,
+          "merge_win_rate": 0.9125,
+          "mae": 0.09526928537484518
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.404837186311432,
+          "accuracy_pct": 45.97,
+          "seconds": 0.1254826,
+          "second_wins": 22,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.008541376652820076
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "Transformer",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.6121841294201384,
+          "accuracy_pct": 41.22,
+          "seconds": 0.2066751,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.671273144589835,
+          "accuracy_pct": 37.089999999999996,
+          "seconds": 0.2058699,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.5520195059279058,
+          "accuracy_pct": 40.93,
+          "seconds": 0.2611407,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.541955148632501,
+          "accuracy_pct": 42.06,
+          "seconds": 0.2061201,
+          "second_wins": 241,
+          "merge_win_rate": 0.9140625,
+          "mae": 0.09398643291693398
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.4110903866611906,
+          "accuracy_pct": 46.010000000000005,
+          "seconds": 0.21713809999999997,
+          "second_wins": 21,
+          "merge_win_rate": 0.996875,
+          "mae": 0.008818987232697575
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "Mamba",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.6955096882521878,
+          "accuracy_pct": 36.269999999999996,
+          "seconds": 0.1760195,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.7775967363633485,
+          "accuracy_pct": 34.05,
+          "seconds": 0.1757818,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.603139988911968,
+          "accuracy_pct": 40.2,
+          "seconds": 0.21974,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.6507084546246809,
+          "accuracy_pct": 37.2,
+          "seconds": 0.1743106,
+          "second_wins": 254,
+          "merge_win_rate": 0.8984375,
+          "mae": 0.11889998924312106
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.4599991410908308,
+          "accuracy_pct": 46.08,
+          "seconds": 0.1866477,
+          "second_wins": 38,
+          "merge_win_rate": 0.996875,
+          "mae": 0.01412847486488647
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "Mamba2",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.7429848455390686,
+          "accuracy_pct": 34.86,
+          "seconds": 0.17396899999999998,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.7877148829090306,
+          "accuracy_pct": 34.69,
+          "seconds": 0.1733304,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.6522280957354496,
+          "accuracy_pct": 37.58,
+          "seconds": 0.2153273,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.6910359724953115,
+          "accuracy_pct": 36.43,
+          "seconds": 0.1749604,
+          "second_wins": 239,
+          "merge_win_rate": 0.878125,
+          "mae": 0.12470932682371161
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.5092363550110688,
+          "accuracy_pct": 43.95,
+          "seconds": 0.1822706,
+          "second_wins": 41,
+          "merge_win_rate": 0.99375,
+          "mae": 0.016036991038765554
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "Mamba3",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.7096554140087679,
+          "accuracy_pct": 37.71,
+          "seconds": 0.17037839999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.7028989471709288,
+          "accuracy_pct": 37.82,
+          "seconds": 0.1708689,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.6183716748391235,
+          "accuracy_pct": 40.97,
+          "seconds": 0.2152472,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.5940067039170396,
+          "accuracy_pct": 39.15,
+          "seconds": 0.17126349999999999,
+          "second_wins": 242,
+          "merge_win_rate": 0.9140625,
+          "mae": 0.12277969770714
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.4846966060261653,
+          "accuracy_pct": 45.96,
+          "seconds": 0.183832,
+          "second_wins": 38,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.015763285374641323
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 0,
+      "model": "Mamba3-MIMO",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.7026162845094706,
+          "accuracy_pct": 36.4,
+          "seconds": 0.20424250000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.7991660840916939,
+          "accuracy_pct": 35.29,
+          "seconds": 0.2033765,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.632677593283183,
+          "accuracy_pct": 39.1,
+          "seconds": 0.2566412,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.710702878360785,
+          "accuracy_pct": 37.5,
+          "seconds": 0.2040982,
+          "second_wins": 241,
+          "merge_win_rate": 0.925,
+          "mae": 0.11708397437600845
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.505647718200144,
+          "accuracy_pct": 45.68,
+          "seconds": 0.2154544,
+          "second_wins": 41,
+          "merge_win_rate": 0.99375,
+          "mae": 0.01522472987227937
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": null,
+      "arms": {
+        "pair": {
+          "n": 100,
+          "ce": 1.9255171002098037,
+          "accuracy_pct": 34.328,
+          "seconds": 0.13668745,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 100,
+          "ce": 1.9437976891320066,
+          "accuracy_pct": 33.365,
+          "seconds": 0.13667552,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 100,
+          "ce": 1.8736530068493402,
+          "accuracy_pct": 35.985,
+          "seconds": 0.17207958,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 100,
+          "ce": 1.8570173487955788,
+          "accuracy_pct": 35.677,
+          "seconds": 0.13675589999999999,
+          "second_wins": 2368,
+          "merge_win_rate": 0.8784375,
+          "mae": 0.05282330103756983
+        },
+        "ray": {
+          "n": 100,
+          "ce": 1.776860166556518,
+          "accuracy_pct": 38.813,
+          "seconds": 0.14737269,
+          "second_wins": 1274,
+          "merge_win_rate": 0.9628125,
+          "mae": 0.01660532552924049
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "Linear",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.987501892504821,
+          "accuracy_pct": 37.72,
+          "seconds": 0.0333057,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9711800084764461,
+          "accuracy_pct": 39.309999999999995,
+          "seconds": 0.034065899999999996,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.9387994271369826,
+          "accuracy_pct": 42.58,
+          "seconds": 0.0387708,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8712711682992953,
+          "accuracy_pct": 42.29,
+          "seconds": 0.0325285,
+          "second_wins": 8,
+          "merge_win_rate": 1.0,
+          "mae": 0.0012572742287380043
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.857147926634692,
+          "accuracy_pct": 44.44,
+          "seconds": 0.0441319,
+          "second_wins": 0,
+          "merge_win_rate": 1.0,
+          "mae": 2.14064876935538e-15
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "CNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.1084292954243646,
+          "accuracy_pct": 35.13,
+          "seconds": 0.0992753,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 2.082381254818343,
+          "accuracy_pct": 35.79,
+          "seconds": 0.0990549,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 2.045407095430979,
+          "accuracy_pct": 35.2,
+          "seconds": 0.12383360000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.987494570445405,
+          "accuracy_pct": 34.8,
+          "seconds": 0.0982364,
+          "second_wins": 70,
+          "merge_win_rate": 0.99375,
+          "mae": 0.002383233823614024
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.948233248011777,
+          "accuracy_pct": 39.56,
+          "seconds": 0.1087536,
+          "second_wins": 25,
+          "merge_win_rate": 1.0,
+          "mae": 0.0008652096947867965
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "RNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8423465885033092,
+          "accuracy_pct": 37.88,
+          "seconds": 0.08663380000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.8883511882650363,
+          "accuracy_pct": 34.57,
+          "seconds": 0.08611260000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.825619509455533,
+          "accuracy_pct": 38.660000000000004,
+          "seconds": 0.10931869999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.7400094619732962,
+          "accuracy_pct": 41.61,
+          "seconds": 0.0862776,
+          "second_wins": 251,
+          "merge_win_rate": 0.9234375,
+          "mae": 0.03606096391706132
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7052566870485548,
+          "accuracy_pct": 38.65,
+          "seconds": 0.095244,
+          "second_wins": 100,
+          "merge_win_rate": 0.9796875,
+          "mae": 0.010644747296194823
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "GRU",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8801709800215403,
+          "accuracy_pct": 34.13,
+          "seconds": 0.10108710000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.8450678724260332,
+          "accuracy_pct": 36.980000000000004,
+          "seconds": 0.10175799999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.8163311423660056,
+          "accuracy_pct": 36.85,
+          "seconds": 0.1285752,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.7702888717555367,
+          "accuracy_pct": 37.7,
+          "seconds": 0.1008559,
+          "second_wins": 262,
+          "merge_win_rate": 0.8703125,
+          "mae": 0.05006716813215053
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.6706228000647254,
+          "accuracy_pct": 41.589999999999996,
+          "seconds": 0.1110497,
+          "second_wins": 131,
+          "merge_win_rate": 0.975,
+          "mae": 0.013671333939811897
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "LSTM",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8850507827869358,
+          "accuracy_pct": 33.87,
+          "seconds": 0.11470290000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.913897965716283,
+          "accuracy_pct": 33.22,
+          "seconds": 0.1151167,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.7832953669861205,
+          "accuracy_pct": 37.32,
+          "seconds": 0.1458008,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8206714638637655,
+          "accuracy_pct": 34.1,
+          "seconds": 0.1146824,
+          "second_wins": 312,
+          "merge_win_rate": 0.859375,
+          "mae": 0.060237059296812036
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7172214347225665,
+          "accuracy_pct": 39.79,
+          "seconds": 0.1258859,
+          "second_wins": 160,
+          "merge_win_rate": 0.9453125,
+          "mae": 0.01829416501132549
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "Transformer",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9767583581698562,
+          "accuracy_pct": 27.95,
+          "seconds": 0.2058866,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.961795197343251,
+          "accuracy_pct": 31.74,
+          "seconds": 0.2077359,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.8839849142083587,
+          "accuracy_pct": 32.33,
+          "seconds": 0.2615614,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.9541317811074599,
+          "accuracy_pct": 29.01,
+          "seconds": 0.20776180000000002,
+          "second_wins": 333,
+          "merge_win_rate": 0.7734375,
+          "mae": 0.09641456378424558
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.8317649713583783,
+          "accuracy_pct": 32.21,
+          "seconds": 0.2176647,
+          "second_wins": 207,
+          "merge_win_rate": 0.890625,
+          "mae": 0.03342203510966072
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "Mamba",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8610372200459957,
+          "accuracy_pct": 36.08,
+          "seconds": 0.1770362,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.89447863016377,
+          "accuracy_pct": 34.83,
+          "seconds": 0.1757619,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.8413534206951307,
+          "accuracy_pct": 36.260000000000005,
+          "seconds": 0.22198890000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8468265637176118,
+          "accuracy_pct": 35.88,
+          "seconds": 0.1783548,
+          "second_wins": 283,
+          "merge_win_rate": 0.84375,
+          "mae": 0.058171955860678914
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7190114422862357,
+          "accuracy_pct": 38.89,
+          "seconds": 0.1879053,
+          "second_wins": 155,
+          "merge_win_rate": 0.9734375,
+          "mae": 0.017762816729757096
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "Mamba2",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8929365382229375,
+          "accuracy_pct": 33.85,
+          "seconds": 0.17028379999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9410032156200319,
+          "accuracy_pct": 27.880000000000003,
+          "seconds": 0.16989859999999998,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.8548104457911332,
+          "accuracy_pct": 35.1,
+          "seconds": 0.2146657,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.85279726605722,
+          "accuracy_pct": 34.37,
+          "seconds": 0.1709312,
+          "second_wins": 303,
+          "merge_win_rate": 0.8140625,
+          "mae": 0.09113213204872672
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7820949983534482,
+          "accuracy_pct": 37.87,
+          "seconds": 0.1815293,
+          "second_wins": 193,
+          "merge_win_rate": 0.9453125,
+          "mae": 0.03083002075463504
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "Mamba3",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9034808229420197,
+          "accuracy_pct": 33.480000000000004,
+          "seconds": 0.1729632,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9723451419523947,
+          "accuracy_pct": 29.53,
+          "seconds": 0.171594,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.8888091389790262,
+          "accuracy_pct": 32.739999999999995,
+          "seconds": 0.21657169999999998,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8801718568567964,
+          "accuracy_pct": 32.87,
+          "seconds": 0.17316720000000002,
+          "second_wins": 262,
+          "merge_win_rate": 0.853125,
+          "mae": 0.06808009549168287
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.8017389099875412,
+          "accuracy_pct": 36.269999999999996,
+          "seconds": 0.18331360000000002,
+          "second_wins": 154,
+          "merge_win_rate": 0.9578125,
+          "mae": 0.021175156869916806
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 3,
+      "model": "Mamba3-MIMO",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9174585234762596,
+          "accuracy_pct": 33.19,
+          "seconds": 0.20569990000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9674764165384766,
+          "accuracy_pct": 29.8,
+          "seconds": 0.20565669999999997,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.858119607444134,
+          "accuracy_pct": 32.809999999999995,
+          "seconds": 0.259709,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.846510483879402,
+          "accuracy_pct": 34.14,
+          "seconds": 0.2047632,
+          "second_wins": 284,
+          "merge_win_rate": 0.853125,
+          "mae": 0.06442856379198839
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7355092470972593,
+          "accuracy_pct": 38.86,
+          "seconds": 0.2182489,
+          "second_wins": 149,
+          "merge_win_rate": 0.9609375,
+          "mae": 0.01938776988631407
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": null,
+      "arms": {
+        "pair": {
+          "n": 100,
+          "ce": 1.881771937122956,
+          "accuracy_pct": 33.801,
+          "seconds": 0.13650185,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 100,
+          "ce": 1.976130429915055,
+          "accuracy_pct": 30.118000000000002,
+          "seconds": 0.13658412,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 100,
+          "ce": 1.8504833379946408,
+          "accuracy_pct": 35.055,
+          "seconds": 0.17289555,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 100,
+          "ce": 1.8797296893945004,
+          "accuracy_pct": 33.4,
+          "seconds": 0.13686030999999999,
+          "second_wins": 3214,
+          "merge_win_rate": 0.79046875,
+          "mae": 0.11266514234686649
+        },
+        "ray": {
+          "n": 100,
+          "ce": 1.8221709077687884,
+          "accuracy_pct": 35.188,
+          "seconds": 0.14740446000000001,
+          "second_wins": 1467,
+          "merge_win_rate": 0.90140625,
+          "mae": 0.024234913422128277
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "Linear",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8566776896229915,
+          "accuracy_pct": 43.54,
+          "seconds": 0.0286919,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9036721184090961,
+          "accuracy_pct": 38.63,
+          "seconds": 0.0291673,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.8397011423920706,
+          "accuracy_pct": 43.79,
+          "seconds": 0.036910200000000004,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8915807323516893,
+          "accuracy_pct": 35.519999999999996,
+          "seconds": 0.029073900000000003,
+          "second_wins": 71,
+          "merge_win_rate": 0.984375,
+          "mae": 0.004383056235273419
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.8500918233032393,
+          "accuracy_pct": 38.67,
+          "seconds": 0.0394493,
+          "second_wins": 0,
+          "merge_win_rate": 0.978125,
+          "mae": 1.7413154251855189e-15
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "CNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9716171241354883,
+          "accuracy_pct": 36.42,
+          "seconds": 0.0984353,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 2.016022780152953,
+          "accuracy_pct": 32.510000000000005,
+          "seconds": 0.0986837,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.9336514680216912,
+          "accuracy_pct": 38.67,
+          "seconds": 0.1253899,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.9717172250610862,
+          "accuracy_pct": 36.94,
+          "seconds": 0.0992205,
+          "second_wins": 232,
+          "merge_win_rate": 0.9234375,
+          "mae": 0.009199959219480244
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.9332101087338445,
+          "accuracy_pct": 36.83,
+          "seconds": 0.1092677,
+          "second_wins": 61,
+          "merge_win_rate": 0.95625,
+          "mae": 0.0019039409047878647
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "RNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8484495710728375,
+          "accuracy_pct": 34.35,
+          "seconds": 0.0855685,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9001086696316232,
+          "accuracy_pct": 33.39,
+          "seconds": 0.0859535,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.7543214252783845,
+          "accuracy_pct": 37.230000000000004,
+          "seconds": 0.10787139999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.7351925102411823,
+          "accuracy_pct": 37.15,
+          "seconds": 0.08571229999999999,
+          "second_wins": 380,
+          "merge_win_rate": 0.8,
+          "mae": 0.09302407517506564
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7402098834387405,
+          "accuracy_pct": 39.519999999999996,
+          "seconds": 0.0966298,
+          "second_wins": 124,
+          "merge_win_rate": 0.9234375,
+          "mae": 0.016237215503845208
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "GRU",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.824377738629306,
+          "accuracy_pct": 36.19,
+          "seconds": 0.1024668,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9293434062079542,
+          "accuracy_pct": 30.689999999999998,
+          "seconds": 0.1020711,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.7939594557345058,
+          "accuracy_pct": 37.1,
+          "seconds": 0.1284908,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.7802669577445172,
+          "accuracy_pct": 38.339999999999996,
+          "seconds": 0.1010636,
+          "second_wins": 384,
+          "merge_win_rate": 0.8,
+          "mae": 0.09558433704720475
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7372937885650894,
+          "accuracy_pct": 37.010000000000005,
+          "seconds": 0.11283760000000001,
+          "second_wins": 134,
+          "merge_win_rate": 0.9296875,
+          "mae": 0.013559392672826808
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "LSTM",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8398128392842037,
+          "accuracy_pct": 33.309999999999995,
+          "seconds": 0.11647129999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.8985822931019911,
+          "accuracy_pct": 32.410000000000004,
+          "seconds": 0.1163006,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.7913456515369468,
+          "accuracy_pct": 34.61,
+          "seconds": 0.1466827,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8131802718965795,
+          "accuracy_pct": 34.269999999999996,
+          "seconds": 0.116403,
+          "second_wins": 351,
+          "merge_win_rate": 0.7546875,
+          "mae": 0.1078674771752089
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7418521536332665,
+          "accuracy_pct": 38.519999999999996,
+          "seconds": 0.1263678,
+          "second_wins": 162,
+          "merge_win_rate": 0.915625,
+          "mae": 0.019536617865860122
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "Transformer",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8612013769259614,
+          "accuracy_pct": 31.98,
+          "seconds": 0.20670700000000003,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9973433720263762,
+          "accuracy_pct": 28.82,
+          "seconds": 0.2080448,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.8416691596668493,
+          "accuracy_pct": 34.12,
+          "seconds": 0.26229749999999996,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.858027675103024,
+          "accuracy_pct": 34.24,
+          "seconds": 0.20770750000000002,
+          "second_wins": 348,
+          "merge_win_rate": 0.646875,
+          "mae": 0.20017330329527244
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7799143633388177,
+          "accuracy_pct": 35.85,
+          "seconds": 0.2179519,
+          "second_wins": 207,
+          "merge_win_rate": 0.8015625,
+          "mae": 0.04896070888174267
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "Mamba",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8949343722129002,
+          "accuracy_pct": 29.49,
+          "seconds": 0.1774371,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 2.022329660374264,
+          "accuracy_pct": 25.41,
+          "seconds": 0.17881560000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.8732364005168276,
+          "accuracy_pct": 33.32,
+          "seconds": 0.22445750000000003,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.9046225566997372,
+          "accuracy_pct": 31.560000000000002,
+          "seconds": 0.179612,
+          "second_wins": 382,
+          "merge_win_rate": 0.7703125,
+          "mae": 0.15184631869355322
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.844690311346594,
+          "accuracy_pct": 33.31,
+          "seconds": 0.1900616,
+          "second_wins": 191,
+          "merge_win_rate": 0.86875,
+          "mae": 0.03465083950473187
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "Mamba2",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9148205524380582,
+          "accuracy_pct": 32.38,
+          "seconds": 0.1729611,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 2.036576539524552,
+          "accuracy_pct": 24.580000000000002,
+          "seconds": 0.17225200000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.888011727284944,
+          "accuracy_pct": 30.4,
+          "seconds": 0.2209433,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.921040186982647,
+          "accuracy_pct": 30.18,
+          "seconds": 0.17304049999999999,
+          "second_wins": 362,
+          "merge_win_rate": 0.734375,
+          "mae": 0.17012319187626326
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.8379722348223417,
+          "accuracy_pct": 31.939999999999998,
+          "seconds": 0.1848632,
+          "second_wins": 208,
+          "merge_win_rate": 0.890625,
+          "mae": 0.034627605988516386
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "Mamba3",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.8523934232405828,
+          "accuracy_pct": 32.44,
+          "seconds": 0.1714561,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 1.9652389373147159,
+          "accuracy_pct": 30.139999999999997,
+          "seconds": 0.1712885,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.876996701404543,
+          "accuracy_pct": 31.21,
+          "seconds": 0.21715279999999998,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.9231825474282171,
+          "accuracy_pct": 28.99,
+          "seconds": 0.171151,
+          "second_wins": 365,
+          "merge_win_rate": 0.7890625,
+          "mae": 0.1295151120418463
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.8361311875189454,
+          "accuracy_pct": 31.2,
+          "seconds": 0.1826411,
+          "second_wins": 198,
+          "merge_win_rate": 0.9046875,
+          "mae": 0.03257334480763872
+        }
+      }
+    },
+    {
+      "task": "fashion",
+      "levels": 1,
+      "model": "Mamba3-MIMO",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9534346836672316,
+          "accuracy_pct": 27.910000000000004,
+          "seconds": 0.2048234,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_wide": {
+          "n": 10,
+          "ce": 2.0920865224070253,
+          "accuracy_pct": 24.6,
+          "seconds": 0.2032641,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "pair_extra": {
+          "n": 10,
+          "ce": 1.9119402481096457,
+          "accuracy_pct": 30.1,
+          "seconds": 0.25875940000000003,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.998486230436323,
+          "accuracy_pct": 26.810000000000002,
+          "seconds": 0.20561880000000002,
+          "second_wins": 339,
+          "merge_win_rate": 0.7015625,
+          "mae": 0.16493459270949676
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.9203432229870046,
+          "accuracy_pct": 29.03,
+          "seconds": 0.21397460000000001,
+          "second_wins": 182,
+          "merge_win_rate": 0.8453125,
+          "mae": 0.040299468091331406
+        }
+      }
+    }
+  ]
+}

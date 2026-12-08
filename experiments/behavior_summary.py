@@ -41,7 +41,8 @@ def read(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def summarize(rows, followup=False):
+def summarize(rows, followup=False, transfer=False):
+    dataset = "fashion" if transfer else "mnist"
     seeds = range(7201, 7211) if followup else range(6201, 6211)
     target = "ray" if followup else "output"
     controls = ("pair", "output") if followup else ("pair", "additive")
@@ -53,8 +54,16 @@ def summarize(rows, followup=False):
         product(["marked"], TASKS, [0], seeds)
     )
 
+    if transfer:
+        seeds = range(8201, 8211)
+        tasks = ["fashion"]
+        specs = list(product(tasks, NAMES, [0, 3, 1], seeds))
+        target = "ray"
+        controls = ("pair", "pair_wide")
+        common = ["pair", "pair_wide", "pair_extra", "ray_add", "ray"]
+
     def arms(levels):
-        return common + ([] if levels else ["original"])
+        return common + ([] if levels or transfer else ["original"])
 
     mapping = {
         (r["task"], r["model"], r["levels"], r["seed"], r["arm"]): r for r in rows
@@ -71,7 +80,7 @@ def summarize(rows, followup=False):
                         r["initial_ce"],
                         r["initial_hits"],
                         r["weights"],
-                        r["edits"],
+                        r["edits"] / (2 if r["arm"] == "pair_wide" else 1),
                     )
                     for r in group
                 }
@@ -80,7 +89,7 @@ def summarize(rows, followup=False):
         )
         for r in group:
             assert (
-                r["calls"] == 960
+                r["calls"] == (1216 if r["arm"] == "pair_extra" else 960)
                 and 0 <= r["hits"] <= 1000
                 and math.isfinite(r["final_ce"])
             )
@@ -110,14 +119,14 @@ def summarize(rows, followup=False):
             for seed in seeds
         ]
 
-    tests = {c: contrast(delta("mnist", c)) for c in controls}
+    tests = {c: contrast(delta(dataset, c)) for c in controls}
     low, high = sorted(controls, key=lambda k: tests[k]["flip_p"])
     tests[low]["holm_p"] = min(1, 2 * tests[low]["flip_p"])
     tests[high]["holm_p"] = max(tests[low]["holm_p"], tests[high]["flip_p"])
     detail = []
     for task in tasks:
-        for levels in [0, 3, 1] if task == "mnist" else [0]:
-            for model in [None, *(NAMES if task == "mnist" else TASKS)]:
+        for levels in [0, 3, 1] if task == dataset else [0]:
+            for model in [None, *(NAMES if task == dataset else TASKS)]:
                 group = [
                     r
                     for r in rows
@@ -141,9 +150,11 @@ def summarize(rows, followup=False):
         "train_forwards": sum(r["calls"] for r in rows),
         "target": target,
         "primary_ce_gain": tests,
-        "marked_ce_gain": {c: contrast(delta("marked", c)) for c in controls},
-        "mnist": {
-            arm: metrics([r for r in rows if r["task"] == "mnist" and r["arm"] == arm])
+        "marked_ce_gain": {}
+        if transfer
+        else {c: contrast(delta("marked", c)) for c in controls},
+        dataset: {
+            arm: metrics([r for r in rows if r["task"] == dataset and r["arm"] == arm])
             for arm in common
         },
         "panels": detail,
@@ -153,11 +164,13 @@ def summarize(rows, followup=False):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("data", type=Path)
-    p.add_argument("--followup", action="store_true")
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--followup", action="store_true")
+    modes.add_argument("--transfer", action="store_true")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     rows = read(args.data)
-    summary = summarize(rows, args.followup)
+    summary = summarize(rows, args.followup, args.transfer)
     args.out.with_suffix(".json").write_text(
         json.dumps(summary, allow_nan=False, indent=2) + "\n"
     )
@@ -168,5 +181,9 @@ if __name__ == "__main__":
                 for r in rows
             )
         )
-    for k in ("primary_ce_gain", "mnist", "marked_ce_gain"):
+    for k in (
+        "primary_ce_gain",
+        "fashion" if args.transfer else "mnist",
+        "marked_ce_gain",
+    ):
         print(k, summary[k])

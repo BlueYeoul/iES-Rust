@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1056" height="816" viewBox="0 0 1056 816" role="img" aria-labelledby="title desc">
+<title id="title">Validation accuracy change in percentage points</title>
+<desc id="desc">One-sided response recombination versus cached paired search, ten seeds per cell. Positive changes are teal. Negative changes are orange.</desc>
+<rect width="1056" height="816" fill="white"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="35" y="48" font-size="32" font-weight="700" fill="#142f38" text-anchor="start">Validation accuracy change by model and weight grid</text>
+<text x="36" y="81" font-size="20" font-weight="400" fill="#465f67" text-anchor="start">One-sided recombination minus cached pair search, in percentage points</text>
+<text x="427" y="130" font-size="21" font-weight="700" fill="#142f38" text-anchor="middle">MNIST</text>
+<text x="839" y="130" font-size="21" font-weight="700" fill="#142f38" text-anchor="middle">Fashion-MNIST</text>
+<text x="295" y="160" font-size="17" font-weight="600" fill="#465f67" text-anchor="middle">Real</text>
+<text x="427" y="160" font-size="17" font-weight="600" fill="#465f67" text-anchor="middle">7 levels</text>
+<text x="559" y="160" font-size="17" font-weight="600" fill="#465f67" text-anchor="middle">Ternary</text>
+<text x="707" y="160" font-size="17" font-weight="600" fill="#465f67" text-anchor="middle">Real</text>
+<text x="839" y="160" font-size="17" font-weight="600" fill="#465f67" text-anchor="middle">7 levels</text>
+<text x="971" y="160" font-size="17" font-weight="600" fill="#465f67" text-anchor="middle">Ternary</text>
+<text x="36" y="203" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">Linear</text>
+<rect x="232" y="174" width="126" height="44" fill="#0e616c"/>
+<text x="295" y="203" font-size="19" font-weight="500" fill="white" text-anchor="middle">+13.82</text>
+<rect x="364" y="174" width="126" height="44" fill="#5f969d"/>
+<text x="427" y="203" font-size="19" font-weight="500" fill="white" text-anchor="middle">+7.57</text>
+<rect x="496" y="174" width="126" height="44" fill="#cddddf"/>
+<text x="559" y="203" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+1.19</text>
+<rect x="644" y="174" width="126" height="44" fill="#5b939b"/>
+<text x="707" y="203" font-size="19" font-weight="500" fill="white" text-anchor="middle">+7.87</text>
+<rect x="776" y="174" width="126" height="44" fill="#6c9ea5"/>
+<text x="839" y="203" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+6.72</text>
+<rect x="908" y="174" width="126" height="44" fill="#d5a193"/>
+<text x="971" y="203" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">−4.87</text>
+<text x="36" y="251" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">CNN</text>
+<rect x="232" y="222" width="126" height="44" fill="#226e78"/>
+<text x="295" y="251" font-size="19" font-weight="500" fill="white" text-anchor="middle">+12.22</text>
+<rect x="364" y="222" width="126" height="44" fill="#5d949c"/>
+<text x="427" y="251" font-size="19" font-weight="500" fill="white" text-anchor="middle">+7.75</text>
+<rect x="496" y="222" width="126" height="44" fill="#efe6e3"/>
+<text x="559" y="251" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">−0.52</text>
+<rect x="644" y="222" width="126" height="44" fill="#40828b"/>
+<text x="707" y="251" font-size="19" font-weight="500" fill="white" text-anchor="middle">+9.83</text>
+<rect x="776" y="222" width="126" height="44" fill="#8fb5ba"/>
+<text x="839" y="251" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+4.43</text>
+<rect x="908" y="222" width="126" height="44" fill="#e3ebec"/>
+<text x="971" y="251" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+0.41</text>
+<text x="36" y="299" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">RNN</text>
+<rect x="232" y="270" width="126" height="44" fill="#29737d"/>
+<text x="295" y="299" font-size="19" font-weight="500" fill="white" text-anchor="middle">+11.63</text>
+<rect x="364" y="270" width="126" height="44" fill="#5f969d"/>
+<text x="427" y="299" font-size="19" font-weight="500" fill="white" text-anchor="middle">+7.58</text>
+<rect x="496" y="270" width="126" height="44" fill="#aac6ca"/>
+<text x="559" y="299" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+2.92</text>
+<rect x="644" y="270" width="126" height="44" fill="#6ea0a6"/>
+<text x="707" y="299" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+6.53</text>
+<rect x="776" y="270" width="126" height="44" fill="#d8e4e6"/>
+<text x="839" y="299" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+0.77</text>
+<rect x="908" y="270" width="126" height="44" fill="#83adb3"/>
+<text x="971" y="299" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+5.17</text>
+<text x="36" y="347" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">GRU</text>
+<rect x="232" y="318" width="126" height="44" fill="#3c7f88"/>
+<text x="295" y="347" font-size="19" font-weight="500" fill="white" text-anchor="middle">+10.19</text>
+<rect x="364" y="318" width="126" height="44" fill="#a4c2c6"/>
+<text x="427" y="347" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+3.23</text>
+<rect x="496" y="318" width="126" height="44" fill="#7aa7ad"/>
+<text x="559" y="347" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+5.78</text>
+<rect x="644" y="318" width="126" height="44" fill="#4b8991"/>
+<text x="707" y="347" font-size="19" font-weight="500" fill="white" text-anchor="middle">+9.01</text>
+<rect x="776" y="318" width="126" height="44" fill="#61979e"/>
+<text x="839" y="347" font-size="19" font-weight="500" fill="white" text-anchor="middle">+7.46</text>
+<rect x="908" y="318" width="126" height="44" fill="#d7e3e5"/>
+<text x="971" y="347" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+0.82</text>
+<text x="36" y="395" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">LSTM</text>
+<rect x="232" y="366" width="126" height="44" fill="#62979f"/>
+<text x="295" y="395" font-size="19" font-weight="500" fill="white" text-anchor="middle">+7.39</text>
+<rect x="364" y="366" width="126" height="44" fill="#8bb2b7"/>
+<text x="427" y="395" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+4.69</text>
+<rect x="496" y="366" width="126" height="44" fill="#cbdcde"/>
+<text x="559" y="395" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+1.30</text>
+<rect x="644" y="366" width="126" height="44" fill="#62989f"/>
+<text x="707" y="395" font-size="19" font-weight="500" fill="white" text-anchor="middle">+7.36</text>
+<rect x="776" y="366" width="126" height="44" fill="#78a6ac"/>
+<text x="839" y="395" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+5.92</text>
+<rect x="908" y="366" width="126" height="44" fill="#83adb2"/>
+<text x="971" y="395" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+5.21</text>
+<text x="36" y="443" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">Transformer</text>
+<rect x="232" y="414" width="126" height="44" fill="#569097"/>
+<text x="295" y="443" font-size="19" font-weight="500" fill="white" text-anchor="middle">+8.25</text>
+<rect x="364" y="414" width="126" height="44" fill="#9cbdc1"/>
+<text x="427" y="443" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+3.70</text>
+<rect x="496" y="414" width="126" height="44" fill="#98bbbf"/>
+<text x="559" y="443" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+3.89</text>
+<rect x="644" y="414" width="126" height="44" fill="#89b1b6"/>
+<text x="707" y="443" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+4.79</text>
+<rect x="776" y="414" width="126" height="44" fill="#92b7bc"/>
+<text x="839" y="443" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+4.26</text>
+<rect x="908" y="414" width="126" height="44" fill="#99bbc0"/>
+<text x="971" y="443" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+3.87</text>
+<text x="36" y="491" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">Mamba-1</text>
+<rect x="232" y="462" width="126" height="44" fill="#97babe"/>
+<text x="295" y="491" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+3.99</text>
+<rect x="364" y="462" width="126" height="44" fill="#8db4b9"/>
+<text x="427" y="491" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+4.54</text>
+<rect x="496" y="462" width="126" height="44" fill="#e3ebec"/>
+<text x="559" y="491" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+0.41</text>
+<rect x="644" y="462" width="126" height="44" fill="#41828b"/>
+<text x="707" y="491" font-size="19" font-weight="500" fill="white" text-anchor="middle">+9.81</text>
+<rect x="776" y="462" width="126" height="44" fill="#acc7cb"/>
+<text x="839" y="491" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+2.81</text>
+<rect x="908" y="462" width="126" height="44" fill="#99bcc0"/>
+<text x="971" y="491" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+3.82</text>
+<text x="36" y="539" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">Mamba-2</text>
+<rect x="232" y="510" width="126" height="44" fill="#669aa1"/>
+<text x="295" y="539" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+7.08</text>
+<rect x="364" y="510" width="126" height="44" fill="#d2e0e2"/>
+<text x="427" y="539" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+1.01</text>
+<rect x="496" y="510" width="126" height="44" fill="#8fb5ba"/>
+<text x="559" y="539" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+4.43</text>
+<rect x="644" y="510" width="126" height="44" fill="#4a8891"/>
+<text x="707" y="539" font-size="19" font-weight="500" fill="white" text-anchor="middle">+9.09</text>
+<rect x="776" y="510" width="126" height="44" fill="#96b9be"/>
+<text x="839" y="539" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+4.02</text>
+<rect x="908" y="510" width="126" height="44" fill="#efe8e5"/>
+<text x="971" y="539" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">−0.44</text>
+<text x="36" y="587" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">Mamba-3 SISO</text>
+<rect x="232" y="558" width="126" height="44" fill="#7ca8ae"/>
+<text x="295" y="587" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+5.63</text>
+<rect x="364" y="558" width="126" height="44" fill="#bad1d4"/>
+<text x="427" y="587" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+2.06</text>
+<rect x="496" y="558" width="126" height="44" fill="#9fbfc3"/>
+<text x="559" y="587" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+3.52</text>
+<rect x="644" y="558" width="126" height="44" fill="#569097"/>
+<text x="707" y="587" font-size="19" font-weight="500" fill="white" text-anchor="middle">+8.25</text>
+<rect x="776" y="558" width="126" height="44" fill="#acc8cb"/>
+<text x="839" y="587" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+2.79</text>
+<rect x="908" y="558" width="126" height="44" fill="#e9d7d2"/>
+<text x="971" y="587" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">−1.24</text>
+<text x="36" y="635" font-size="19" font-weight="400" fill="#142f38" text-anchor="start">Mamba-3 MIMO</text>
+<rect x="232" y="606" width="126" height="44" fill="#92b7bb"/>
+<text x="295" y="635" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+4.28</text>
+<rect x="364" y="606" width="126" height="44" fill="#82adb2"/>
+<text x="427" y="635" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+5.23</text>
+<rect x="496" y="606" width="126" height="44" fill="#60969d"/>
+<text x="559" y="635" font-size="19" font-weight="500" fill="white" text-anchor="middle">+7.55</text>
+<rect x="644" y="606" width="126" height="44" fill="#48868f"/>
+<text x="707" y="635" font-size="19" font-weight="500" fill="white" text-anchor="middle">+9.28</text>
+<rect x="776" y="606" width="126" height="44" fill="#7ba8ae"/>
+<text x="839" y="635" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+5.67</text>
+<rect x="908" y="606" width="126" height="44" fill="#cfdee0"/>
+<text x="971" y="635" font-size="19" font-weight="500" fill="#102a32" text-anchor="middle">+1.12</text>
+<text x="36" y="693" font-size="19" font-weight="700" fill="#142f38" text-anchor="start">Mean</text>
+<rect x="232" y="664" width="126" height="44" fill="#538e96"/>
+<text x="295" y="693" font-size="19" font-weight="700" fill="white" text-anchor="middle">+8.45</text>
+<rect x="364" y="664" width="126" height="44" fill="#8ab2b7"/>
+<text x="427" y="693" font-size="19" font-weight="700" fill="#102a32" text-anchor="middle">+4.74</text>
+<rect x="496" y="664" width="126" height="44" fill="#a7c5c8"/>
+<text x="559" y="693" font-size="19" font-weight="700" fill="#102a32" text-anchor="middle">+3.05</text>
+<rect x="644" y="664" width="126" height="44" fill="#579098"/>
+<text x="707" y="693" font-size="19" font-weight="700" fill="white" text-anchor="middle">+8.18</text>
+<rect x="776" y="664" width="126" height="44" fill="#8eb4b9"/>
+<text x="839" y="693" font-size="19" font-weight="700" fill="#102a32" text-anchor="middle">+4.49</text>
+<rect x="908" y="664" width="126" height="44" fill="#c9dadd"/>
+<text x="971" y="693" font-size="19" font-weight="700" fill="#102a32" text-anchor="middle">+1.39</text>
+<rect x="36" y="735" width="54" height="12" fill="#ac3617"/>
+<text x="63" y="769" font-size="15" font-weight="400" fill="#142f38" text-anchor="middle">−15</text>
+<rect x="90" y="735" width="54" height="12" fill="#be6750"/>
+<text x="117" y="769" font-size="15" font-weight="400" fill="#142f38" text-anchor="middle">−10</text>
+<rect x="144" y="735" width="54" height="12" fill="#d49f91"/>
+<text x="171" y="769" font-size="15" font-weight="400" fill="#142f38" text-anchor="middle">−5</text>
+<rect x="198" y="735" width="54" height="12" fill="#f5f7f7"/>
+<text x="225" y="769" font-size="15" font-weight="400" fill="#142f38" text-anchor="middle">0</text>
+<rect x="252" y="735" width="54" height="12" fill="#86afb4"/>
+<text x="279" y="769" font-size="15" font-weight="400" fill="#142f38" text-anchor="middle">5</text>
+<rect x="306" y="735" width="54" height="12" fill="#3e8089"/>
+<text x="333" y="769" font-size="15" font-weight="400" fill="#142f38" text-anchor="middle">10</text>
+<rect x="360" y="735" width="54" height="12" fill="#005864"/>
+<text x="387" y="769" font-size="15" font-weight="400" fill="#142f38" text-anchor="middle">15</text>
+<text x="466" y="746" font-size="17" font-weight="400" fill="#142f38" text-anchor="start">10 paired seeds per cell   ·   1,000 validation images</text>
+<text x="466" y="771" font-size="17" font-weight="400" fill="#142f38" text-anchor="start">960 training forwards per run   ·   7 × 7 pooled images</text>
+<text x="36" y="802" font-size="14" font-weight="400" fill="#526b74" text-anchor="start">Source   iES-Rust   /   behavior_rays.jsonl   +   behavior_transfer.jsonl</text>
+</g>
+</svg>

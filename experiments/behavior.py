@@ -21,9 +21,9 @@ ROUNDS = 64
 
 
 @lru_cache(maxsize=1)
-def images():
-    y = idx("mnist", "train", 60000, False)
-    x = idx("mnist", "train", 60000, True)
+def images(dataset):
+    y = idx(dataset, "train", 60000, False)
+    x = idx(dataset, "train", 60000, True)
     train = [[i for i in range(55000) if y[i] == c][:128] for c in range(10)]
     dev = [[i for i in range(55000, 60000) if y[i] == c][40:140] for c in range(10)]
 
@@ -40,8 +40,8 @@ def images():
     return get(train, 128), get(dev, 100)
 
 
-def digits(seed):
-    train, dev = images()
+def digits(seed, dataset):
+    train, dev = images(dataset)
     gen = torch.Generator().manual_seed(seed)
     x = torch.stack([group[torch.randperm(128, generator=gen)] for group in train])
     x = x.view(10, 64, 2, 1, 7, 7).transpose(0, 1).reshape(64, 20, 1, 7, 7)
@@ -77,7 +77,7 @@ def forward(model, name, x, task):
     if name == "CNN":
         h = model[2](model[1](model[0](x)))
         return model[4](model[3](h)), h
-    z = model.embed(x.squeeze(1) if task == "mnist" else x)
+    z = model.embed(x.squeeze(1) if task != "marked" else x)
     if name.startswith("Mamba"):
         h, cache = model.mixer(z, return_state=True)
         state = cache[1]
@@ -86,7 +86,7 @@ def forward(model, name, x, task):
     else:
         h, _ = model.mixer(z)
         state = h
-    return model.head(h if task == "mnist" else h[:, -1]), state
+    return model.head(h if task != "marked" else h[:, -1]), state
 
 
 def digest(model):
@@ -105,15 +105,21 @@ def train_one(task, name, levels, seed, arm, training, dev):
     loss = nn.CrossEntropyLoss()
     count = sum(p.numel() for p in model.parameters())
     edits = max(1, count // {0: 50, 3: 100, 1: 200}[levels])
+    if arm == "pair_wide":
+        edits *= 2
     common = {"radius": 0.12, "edits": edits, "seed": seed}
     opt = (
         optim.ES(model.parameters(), **common)
         if arm == "original"
         else optim.BehaviorES(
             model.parameters(),
-            rule={"pair": "pair", "additive": "additive", "ray_add": "additive"}.get(
-                arm, "ce"
-            ),
+            rule={
+                "pair": "pair",
+                "pair_wide": "pair",
+                "pair_extra": "pair",
+                "additive": "additive",
+                "ray_add": "additive",
+            }.get(arm, "ce"),
             levels=levels,
             one_sided=arm.startswith("ray"),
             **common,
@@ -148,8 +154,8 @@ def train_one(task, name, levels, seed, arm, training, dev):
         if arm == "original":
             for _ in range(5):
                 opt.step(objective)
-        elif arm == "pair":
-            opt.step(objective, pairs=7)
+        elif arm.startswith("pair"):
+            opt.step(objective, pairs=9 if arm == "pair_extra" else 7)
         else:
             opt.step(objective)
             info = opt.last
@@ -163,7 +169,9 @@ def train_one(task, name, levels, seed, arm, training, dev):
                 for a, b in zip(info["predicted"], info["observed"], strict=True)
             )
     seconds = time.perf_counter() - started
-    assert calls == 15 * ROUNDS and all(p.grad is None for p in model.parameters())
+    assert calls == (19 if arm == "pair_extra" else 15) * ROUNDS and all(
+        p.grad is None for p in model.parameters()
+    )
     if levels:
         for p, scale in zip(model.parameters(), opt.scales, strict=True):
             codes = p / scale
@@ -192,7 +200,7 @@ def train_one(task, name, levels, seed, arm, training, dev):
         "merged_blocks": changes,
         "extra_gain": gain,
         "prediction_mae": error / (2 * ROUNDS)
-        if arm not in ("original", "pair")
+        if arm != "original" and not arm.startswith("pair")
         else None,
     }
 
@@ -200,11 +208,13 @@ def train_one(task, name, levels, seed, arm, training, dev):
 def job(spec):
     torch.set_num_threads(1)
     task, name, levels, seed = spec
-    training, dev = digits(seed) if task == "mnist" else marked(seed)
+    training, dev = digits(seed, task) if task != "marked" else marked(seed)
     arms = ["pair", "additive", "output", "trace"]
     if seed >= 7201:
         arms = ["pair", "output", "ray", "ray_trace", "ray_add"]
-    if not levels:
+    if task == "fashion":
+        arms = ["pair", "pair_wide", "pair_extra", "ray", "ray_add"]
+    elif not levels:
         arms.append("original")
     random.Random(f"{seed}-{name}-{levels}").shuffle(arms)
     rows = [train_one(*spec, arm, training, dev) for arm in arms]
@@ -213,7 +223,9 @@ def job(spec):
     return rows
 
 
-def specs(followup=False):
+def specs(followup=False, transfer=False):
+    if transfer:
+        return list(product(["fashion"], NAMES, [0, 3, 1], range(8201, 8211)))
     seeds = range(7201, 7211) if followup else SEEDS
     return list(product(["mnist"], NAMES, [0, 3, 1], seeds)) + list(
         product(["marked"], TASKS, [0], seeds)
@@ -224,11 +236,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--workers", type=int, default=6)
-    parser.add_argument("--followup", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--followup", action="store_true")
+    modes.add_argument("--transfer", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     pending = []
-    for spec in specs(args.followup):
+    for spec in specs(args.followup, args.transfer):
         dest = args.out / ("{}-{}-{}-{}.json".format(*spec))
         if not dest.exists():
             pending.append((spec, dest))
