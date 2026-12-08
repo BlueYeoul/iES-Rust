@@ -84,3 +84,29 @@ class NumericCnn:
 def nn_run(
     op: str, dims: list[int], buffers: list[bytes], options: list[float]
 ) -> list[bytes]: ...
+def behavior_grid(
+    weights: bytes, sizes: list[int], levels: int
+) -> tuple[bytes, bytes]: ...
+def behavior_best(losses: list[float]) -> int: ...
+
+class MutationBatch:
+    def __init__(
+        self,
+        parent: bytes,
+        scales: bytes,
+        levels: int,
+        blocks: int,
+        edits: int,
+        radius: float,
+        seed: int,
+    ) -> None: ...
+    def probes(self) -> list[bytes]: ...
+    def merge(self, code: int) -> bytes: ...
+    def select(
+        self,
+        losses: list[float],
+        outputs: list[bytes],
+        traces: list[bytes],
+        rule: str,
+        classes: int,
+    ) -> list[tuple[bytes, int, float, float, int]]: ...

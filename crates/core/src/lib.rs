@@ -1,5 +1,6 @@
 //! Discrete and continuous search kernels and small reproducible learning problems.
 #![forbid(unsafe_code)]
+pub mod behavior;
 mod blocks;
 mod kernels;
 pub mod mqar;
