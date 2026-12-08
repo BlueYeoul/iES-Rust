@@ -5,6 +5,8 @@ the CPU kernels, model state, proposals and readout fitting. Python schedules
 runs, defines custom scalar objectives and compares paired seeds. The Rust core
 uses `libm` for the Gaussian error function in GELU.
 
+[출력 변화 기반 변이 재조합 연구](note.md) · [Rust algorithm](crates/core/src/behavior.rs) · [Torch optimizer](python/ies_rust/optim.py)
+
 [신경망 모듈과 수치 검증](NN.ko.md) · [Mamba reference results](results/mamba_parity.json) · [Initialization diagnostic](results/nn_retention.json)
 
 [실수와 삼진 비교](PRECISION.ko.md) · [삼진 연구 노트](RESEARCH.ko.md) · [Study design](experiments/precision-plan.md) · [Python types](python/ies_rust/_native.pyi)
@@ -64,6 +66,63 @@ float32/float64 tensors and provides no backward pass. The API also covers
 CNN components, stacked bidirectional RNN/GRU/LSTM, Transformer encoders and
 decoders, Mamba-1, Mamba-2, and both SISO and MIMO Mamba-3. See the
 [validation guide](NN.ko.md) for exact coverage and limitations.
+
+## Recombining mutations from forward responses
+
+`optim.BehaviorES` uses changes in predictions to estimate which disjoint
+mutations work well together. With six blocks and `one_sided=True`, each
+step evaluates the parent, twelve isolated moves and two distinct composites.
+Only actual losses determine the next weights. The closure returns the mean
+loss and its predictions on one fixed batch. For cross entropy pass raw logits
+with classes last. For mean squared error set `rule="mse"`.
+
+```python
+import torch
+from ies_rust import nn, optim
+
+torch.manual_seed(11)
+model = nn.Sequential(nn.Linear(12, 16), nn.Tanh(), nn.Linear(16, 4)).eval()
+x = torch.randn(32, 12)
+target = torch.arange(32) % 4
+criterion = nn.CrossEntropyLoss()
+opt = optim.BehaviorES(
+    model.parameters(), rule="ce", one_sided=True, blocks=6,
+    edits=4, radius=0.12, levels=0, seed=11,
+)
+
+def score():
+    hidden = model[1](model[0](x))
+    logits = model[2](hidden)
+    return criterion(logits, target), logits
+
+for _ in range(32):
+    opt.step(score)
+print(opt.last)
+```
+
+Optionally return a third tensor such as `hidden` to constrain the second
+proposal's predicted drift. The output-only variant above is the primary
+method in the follow-up. `levels=0` keeps continuous weights. **Setting
+`levels=1` or `levels=3` immediately projects the model** to ternary or
+seven-level weights with one fixed scale per tensor. Computation remains
+floating point. Choose `edits` so that `2 * blocks * edits` fits in the
+parameter vector for one-sided search. The default two-sided mode needs
+`blocks * edits` coordinates and exhaustively ranks the multi-block choices.
+Use ordinary `optim.ES` for a scalar-only objective.
+
+On the small 7×7 image protocol the one-sided method averaged 33.42% validation
+accuracy on MNIST and 40.38% on Fashion-MNIST, versus 28.01% and 35.70%
+for sequential pair search with a cached parent. Both used 960 training
+forwards. Recombination took about 8% longer on this CPU. The chart shows
+all ten architectures, including the four ternary regressions. These are
+small-budget validation experiments with shared examples across seeds.
+
+![Changes in validation accuracy across models and weight domains](results/behavior.svg)
+
+[Method, derivation and limitations](note.md) · [Initial study](results/behavior.json) · [Follow-up](results/behavior_rays.json) · [Transfer](results/behavior_transfer.json)
+
+Run `uv run --locked --extra nn python experiments/verify_behavior.py`
+to validate the aggregate tables and figure against the committed raw runs.
 
 ## Continuous search and mixed precision
 
