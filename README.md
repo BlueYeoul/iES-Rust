@@ -5,7 +5,7 @@ the CPU kernels, model state, proposals and readout fitting. Python schedules
 runs, defines custom scalar objectives and compares paired seeds. The Rust core
 uses `libm` for the Gaussian error function in GELU.
 
-[출력 변화 기반 변이 재조합 연구](note.md) · [역전파 비교 및 순전파 ES 심화](BACKPROP_AND_ES.ko.md) · [트렁크 지배 스케일링 연구](SCALING.ko.md) · [Rust algorithm](crates/core/src/behavior.rs) · [Torch optimizer](python/ies_rust/optim.py)
+[출력 변화 기반 변이 재조합 연구](note.md) · [역전파 비교 및 순전파 ES 심화](BACKPROP_AND_ES.ko.md) · [트렁크 지배 스케일링 연구](SCALING.ko.md) · [1M → 1.007B Language & Vision 스케일링](SCALE_1B.ko.md) · [Rust algorithm](crates/core/src/behavior.rs) · [Torch optimizer](python/ies_rust/optim.py)
 
 [신경망 모듈과 수치 검증](NN.ko.md) · [Mamba reference results](results/mamba_parity.json) · [Initialization diagnostic](results/nn_retention.json)
 
@@ -199,6 +199,38 @@ final linear head is only 1.4%–4.5% of weights, using pure safe Rust kernels i
 [Scaling report (Korean)](SCALING.ko.md) · [Scaling results](results/scaling.json) ·
 run `uv run --locked --extra nn python experiments/verify_scaling.py` to verify
 all 2,296 calibration and main runs and the figure.
+
+### Scaling Transformers to 1.007B parameters (Language & Vision on MPS `bf16`)
+
+Following [the frozen 1M → 1B protocol](experiments/scale1b-plan.md), we scaled
+a unified Pre-LN Transformer backbone (`T=64`, `d_head=64`) across five scales
+(`1M → 10M → 100M → 300M → 1.007B`, `>1,000×` span) on both **Language**
+(TinyShakespeare causal LM) and **Vision** (CIFAR-10 4×4-patch ViT), comparing
+six strictly paired arms (`frozen_lh`, `mezo_es`, `ray_es`, `dfa_es`,
+`align_es`, `adamw`) with identical `init_hash`, ordered mini-batches, leak-free
+`cal_val`/`test_val` splits, and hard `p.grad is None` assertions across all
+140 ES runs (`168` holdout + `216` calibration runs):
+
+- **vs Existing ES (`mezo_es`, `ray_es`)**: `dfa_es` and `align_es` substantially
+  outperformed both existing zero-order baselines across the ladder (at `1.007B`
+  Language: `dfa_es` **2.8783 / 22.38%** vs `ray_es` 3.6130 / 13.16% and
+  `mezo_es` 4.7237 / 7.48%).
+- **vs Backpropagation (`AdamW`)**: `align_es` beat `AdamW` at `1M` and `10M` on
+  both Language (`10M`: **2.5129 / 27.57%** vs `2.6002 / 26.17%`, 3/3 seeds) and
+  Vision (`10M`: **1.9167 / 29.96%** vs `1.9402 / 26.63%`, +3.34pp acc). At
+  `100M–1.007B`, `dfa_es` matched `AdamW` CE on `1.007B` Language (**2.8783 /
+  22.38%** vs `2.8822 / 18.99%`) while cutting peak GPU memory in half (**4.15–
+  4.21 GB** vs **8.06–8.09 GB**), whereas unscaled `align_es` suffered depth-$L$
+  overshoot (confirmed and recovered in a `1.007B` post-hoc $1/L$ diagnostic:
+  `3.3475 → 2.8591` Language, `2.6694 → 2.1198` Vision). At `1.007B` / 120 steps,
+  the `frozen_lh` random-feature control (`2.8693` Language, `1.9027` Vision)
+  also matched or beat `AdamW`, highlighting the short-budget cold-start regime.
+
+![1M to 1.007B Language, Vision, and GPU memory scaling](results/scale1b.svg)
+
+[1B scaling report (Korean)](SCALE_1B.ko.md) · [1B summary](results/scale1b_summary.json) ·
+run `uv run --locked --extra nn python experiments/verify_scale1b.py --replay`
+to verify all 168 holdout + 216 calibration runs and bit-exact 1M replay.
 
 ## Continuous search and mixed precision
 

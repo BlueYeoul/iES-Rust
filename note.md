@@ -158,9 +158,16 @@ print(opt.last)
 - **순수 0차 `block_lhl`**은 28개 조건 평균에서 동결 트렁크 대조군(`frozen_lh`)을 **−0.0775 CE**(`5/5` 시드) 앞섰으나 고차원에서는 역전파와의 격차가 남았다.
 - **역전파 0회 · 층간 가중치 전달 0회 `dfa_es`**와 국소 헤드 정렬 **`align_es`**는 깊이 $L$과 무관한 $O(1)$ 순전파 비용으로 폭(`d=128`, 9.3만 파라미터)·깊이(`L=8`)·계산(`3,840` 순전파)·데이터(`N=5,120`, 4.7만 파라미터) 전 축에서 종단간 역전파(`AdamW`)와 대등하거나 앞섰다(28개 조건 전체 `dfa_es − adamw_match = +0.0062` CE, `align_es − adamw_match = −0.0203` CE; `N=5,120` MNIST 92.1~92.3% vs 92.1%, Fashion-MNIST 78.4~78.9% vs 79.1%).
 
-## 7. 저장 위치와 재현
+## 7. 1M → 1.007B Transformer 스케일링 (Language & Vision, MPS `bf16`)
 
-작업 저장소는 `iES-Rust`([BlueYeoul/iES-Rust](https://github.com/BlueYeoul/iES-Rust))다. 역전파 주 비교와 순전파 전용 ES 심화(`BB-ES` · `LHL-ES`)의 상세 수식·24개 조건 전체 표·과적합/OOD 분석은 [별도 기술 문서](BACKPROP_AND_ES.ko.md)에 정리했다. 현재 실행 중인 학습은 없다.
+단일 Pre-LN Transformer 백본(`T=64`, `d_head=64`)을 **1M → 10M → 100M → 300M → 1.007B (`>1,000×`)**까지 확장해 Language(TinyShakespeare 인과 LM)와 Vision(CIFAR-10 4×4 패치 ViT) 양쪽에서 6개 군(`frozen_lh`, `mezo_es`, `ray_es`, `dfa_es`, `align_es`, `adamw`)을 짝지어 검증했다(보정 216회 + 홀드아웃 168회 + 1B $1/L$ 사후 진단 4회). 상세 분석과 그래프는 [SCALE_1B.ko.md](SCALE_1B.ko.md)와 [scale1b.svg](results/scale1b.svg)에 기록했다.
+
+- **`1M ~ 10M`**: 역전파 0회 `align_es`가 Language(`10M`: 2.5129 / 27.57% vs `AdamW` 2.6002 / 26.17%)와 Vision(`10M`: 1.9167 / 29.96% vs `AdamW` 1.9402 / 26.63%) 모두에서 `AdamW`와 기존 ES를 앞섰다.
+- **`100M ~ 1.007B`**: `dfa_es`는 `1.007B` Language에서 **2.8783 / 22.38%**로 `AdamW`(2.8822 / 18.99%)와 CE 동급·정확도 우위 및 **절반 메모리(`4.21 GB` vs `8.06 GB`)**를 달성했고, 기존 ES(`ray_es 3.61`, `mezo_es 4.72`)를 압도했다. 원형 `align_es`는 $L=8\sim 20$에서 다층 오버슈트로 열화됐으나 $1/L$ 깊이 스케일링 사후 진단에서 즉시 회복(`3.3475 → 2.8591` Language, `2.6694 → 2.1198` Vision)됨을 확인했다. 단, 120스텝 `1B` 콜드스타트 구간에서는 `frozen_lh` 통제군도 `AdamW`와 동급 이상이므로 향후 최종 잔차 $e_L$ 및 고랭크 국소 목표 검증이 필요하다.
+
+## 8. 저장 위치와 재현
+
+작업 저장소는 `iES-Rust`([BlueYeoul/iES-Rust](https://github.com/BlueYeoul/iES-Rust))다. 역전파 주 비교와 순전파 전용 ES 심화(`BB-ES` · `LHL-ES`)의 상세 수식·24개 조건 전체 표·과적합/OOD 분석은 [별도 기술 문서](BACKPROP_AND_ES.ko.md), 트렁크 지배 스케일링은 [SCALING.ko.md](SCALING.ko.md), 1B Transformer 스케일링은 [SCALE_1B.ko.md](SCALE_1B.ko.md)에 정리했다.
 
 ```sh
 uv sync --locked --extra nn
@@ -170,6 +177,7 @@ uv run --locked --extra nn python experiments/verify_behavior.py
 uv run --locked --extra nn python experiments/verify_backprop.py
 uv run --locked --extra nn python experiments/verify_es_push.py
 uv run --locked --extra nn python experiments/verify_scaling.py
+uv run --locked --extra nn python experiments/verify_scale1b.py --replay
 ```
 
 ES 내부 실험 전체 재실행은 [실험 실행기](experiments/behavior.py)에 서로 다른 출력 디렉터리를 넘겨 기본 모드, `--followup`, `--transfer` 순서로 수행한다. 디렉터리 이름을 각각 `initial`, `followup`, `transfer`로 두면 [검증기](experiments/verify_behavior.py)에 `--replay`로 상위 디렉터리를 지정할 수 있다. 기존 로컬 재실행 위치는 `runs/replay.2fAoup`다. 중간 오류가 발생한 `runs/behavior-v3`는 집계에 사용하지 않았다.
