@@ -1,0 +1,9 @@
+//! Integer search kernels and small, reproducible learning problems.
+#![forbid(unsafe_code)]
+mod blocks;
+mod kernels;
+pub mod mqar;
+pub mod search;
+pub mod ternary;
+pub mod vision;
+pub type Result<T> = std::result::Result<T, &'static str>;

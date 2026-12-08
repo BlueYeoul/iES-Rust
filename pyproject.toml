@@ -1,0 +1,26 @@
+[project]
+name = "ies-rust"
+description = "Rust kernels and Python experiments for discrete ternary neural networks"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "maturin>=1.9,<2",
+    "pytest>=8,<10",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[tool.maturin]
+manifest-path = "crates/python/Cargo.toml"
+python-source = "python"
+module-name = "ies_rust._native"
+include = ["Cargo.lock"]
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B","C4"]
