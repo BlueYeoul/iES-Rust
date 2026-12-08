@@ -124,6 +124,56 @@ small-budget validation experiments with shared examples across seeds.
 Run `uv run --locked --extra nn python experiments/verify_behavior.py`
 to validate the aggregate tables and figure against the committed raw runs.
 
+### Continuous-weight primary comparison with backpropagation (AdamW)
+
+Following [the frozen comparison plan](experiments/backprop-plan.md), we compared
+calibrated one-sided `BehaviorES` (64 rounds, 960 forwards) against decoupled
+AdamW (`β1=0.9`, `β2=0.999`, `ε=1e-8`, `weight_decay=0.01`) implemented with a
+validated Rust `f64` reverse-mode tape across all 10 image architectures on
+MNIST and Fashion-MNIST and the 4 marked-symbol sequence models, using continuous
+weights only and 10 fresh paired seeds (`10401–10410`). Across the 20 image
+cells, AdamW achieved substantially lower validation cross-entropy than ES at
+both 64 updates (1 pass: 0.8638 vs. 1.5504 CE, `AdamW − ES = −0.6866`, 95% CI
+`[−0.7004, −0.6712]`, Holm `p = 0.0039`, accuracy 69.33% vs. 45.07%) and 320
+updates (5 passes, 960 nominal units: 0.7203 vs. 1.5504 CE, `AdamW − ES = −0.8301`,
+95% CI `[−0.8446, −0.8153]`, Holm `p = 0.0039`, accuracy 74.43% vs. 45.07%),
+outperforming ES on all 200 paired image runs. On marked-symbol retrieval,
+AdamW-320 reached 0.0094 CE (99.39% accuracy, including 97.57% on Mamba-2) vs.
+0.9151 CE (60.52%) for ES.
+
+![Continuous-weight validation CE: one-sided ES vs. AdamW](results/backprop.svg)
+
+[Backprop results](results/backprop.json) · [Calibration grid](results/backprop_calibration.json) ·
+run `uv run --locked --extra nn python experiments/verify_backprop.py` to verify
+all 1,296 calibration and main runs and the figure.
+
+### Pushing forward-only ES: `BB-ES` and `LHL-ES` (zero backprop, ≤ 960 forwards)
+
+Following [the frozen forward-only ES plan](experiments/es_push-plan.md) on the
+exact same paired seeds (`10401–10410`) and initializations (`init_hash`), we
+implemented two Rust forward-only optimizers in [es_push.rs](crates/core/src/es_push.rs):
+1. **`bb_es`** (100% pure black-box `w -> logits`, zero internal features): combines
+   per-example class-decoupled output perturbations on the head with verified
+   trajectory-momentum Newton trunk ES, improving 20-image-cell CE over `ray` by
+   `−0.1673` (`1.3832 / 51.26%` vs `1.5504 / 45.07%`, Holm `p = 0.0098`) in 3× less time.
+2. **`lhl_es`** (forward-only bi-level lookahead trajectory ES, zero backprop):
+   pairs exact forward-pass local head updates (0 extra forwards) with 2-step
+   normalized head-lookahead scoring on verified trajectory-momentum Newton trunk
+   ES. On the 20 image cells, `lhl_es` achieved **`0.8416` CE / `70.56%` accuracy**,
+   statistically outperforming 1-pass `AdamW-64` (`0.8638 / 69.33%`,
+   `LHL-ES − AdamW-64 = −0.0223`, 95% CI `[−0.0323, −0.0135]`, Holm `p = 0.0098`,
+   10/10 seeds) and a frozen-trunk local-head control (`0.9496 / 68.39%`,
+   `−0.1080` CE, Holm `p = 0.0098`), closing 85.4% of the CE gap to 5-pass
+   `AdamW-320` (`0.7203 / 74.43%`). On marked-symbol retrieval, `lhl_es` reached
+   `0.4818` CE / `79.05%` vs `0.5583 / 73.70%` for `AdamW-64` and `1.3586 / 45.25%`
+   for the frozen-trunk control.
+
+![Forward-only ES push versus AdamW](results/es_push.svg)
+
+[Forward-only ES results](results/es_push.json) · [Calibration grid](results/es_push_calibration.json) ·
+run `uv run --locked --extra nn python experiments/verify_es_push.py` to verify
+all 1,944 calibration and main runs and the figure.
+
 ## Continuous search and mixed precision
 
 The scalar interface needs three losses per step. You can use a custom

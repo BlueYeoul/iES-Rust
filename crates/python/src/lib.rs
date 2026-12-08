@@ -1,4 +1,6 @@
+mod backprop;
 mod behavior;
+mod es_push;
 use ies_core::{mqar, search, ternary, vision};
 mod nn;
 mod numeric;
@@ -159,7 +161,9 @@ impl Mqar {
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     numeric::register(m)?;
+    backprop::register(m)?;
     behavior::register(m)?;
+    es_push::register(m)?;
     nn::register(m)?;
     m.add_class::<Images>()?;
     m.add_class::<Search>()?;

@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="860" viewBox="0 0 1080 860" role="img" aria-labelledby="title desc">
+<title id="title">Validation cross-entropy: one-sided ES versus decoupled AdamW</title>
+<desc id="desc">Continuous-weight comparison across 10 architectures on MNIST and Fashion-MNIST (10 fresh paired seeds per cell). Lower cross-entropy is darker teal.</desc>
+<rect width="1080" height="860" fill="white"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="35" y="48" font-size="30" font-weight="700" fill="#142f38" text-anchor="start">Continuous-weight validation CE: one-sided ES vs. AdamW</text>
+<text x="36" y="80" font-size="18" font-weight="400" fill="#465f67" text-anchor="start">Lower is better · accuracy (%) shown beneath CE · calibrated on separate seeds 10301–10302</text>
+<text x="424" y="126" font-size="20" font-weight="700" fill="#142f38" text-anchor="middle">MNIST (10 seeds)</text>
+<text x="842" y="126" font-size="20" font-weight="700" fill="#142f38" text-anchor="middle">Fashion-MNIST (10 seeds)</text>
+<text x="291" y="154" font-size="15" font-weight="600" fill="#465f67" text-anchor="middle">ES (960 fwd)</text>
+<text x="423" y="154" font-size="15" font-weight="600" fill="#465f67" text-anchor="middle">AdamW (64)</text>
+<text x="555" y="154" font-size="15" font-weight="600" fill="#465f67" text-anchor="middle">AdamW (320)</text>
+<text x="709" y="154" font-size="15" font-weight="600" fill="#465f67" text-anchor="middle">ES (960 fwd)</text>
+<text x="841" y="154" font-size="15" font-weight="600" fill="#465f67" text-anchor="middle">AdamW (64)</text>
+<text x="973" y="154" font-size="15" font-weight="600" fill="#465f67" text-anchor="middle">AdamW (320)</text>
+<text x="36" y="198" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">Linear</text>
+<rect x="228" y="168" width="126" height="48" fill="#a3c1c6"/>
+<text x="291" y="190" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.494</text>
+<text x="291" y="208" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">50.7%</text>
+<rect x="360" y="168" width="126" height="48" fill="#25707a"/>
+<text x="423" y="190" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.780</text>
+<text x="423" y="208" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">77.7%</text>
+<rect x="492" y="168" width="126" height="48" fill="#095e69"/>
+<text x="555" y="190" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.607</text>
+<text x="555" y="208" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">80.8%</text>
+<rect x="646" y="168" width="126" height="48" fill="#7ba8ae"/>
+<text x="709" y="190" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.281</text>
+<text x="709" y="208" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">52.2%</text>
+<rect x="778" y="168" width="126" height="48" fill="#357b84"/>
+<text x="841" y="190" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.878</text>
+<text x="841" y="208" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">65.5%</text>
+<rect x="910" y="168" width="126" height="48" fill="#28727c"/>
+<text x="973" y="190" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.797</text>
+<text x="973" y="208" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">69.0%</text>
+<text x="36" y="250" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">CNN</text>
+<rect x="228" y="220" width="126" height="48" fill="#b4cdd1"/>
+<text x="291" y="242" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.582</text>
+<text x="291" y="260" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">46.9%</text>
+<rect x="360" y="220" width="126" height="48" fill="#367b85"/>
+<text x="423" y="242" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.883</text>
+<text x="423" y="260" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">71.8%</text>
+<rect x="492" y="220" width="126" height="48" fill="#146570"/>
+<text x="555" y="242" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.674</text>
+<text x="555" y="260" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">78.6%</text>
+<rect x="646" y="220" width="126" height="48" fill="#8fb4ba"/>
+<text x="709" y="242" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.387</text>
+<text x="709" y="260" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">48.5%</text>
+<rect x="778" y="220" width="126" height="48" fill="#48878f"/>
+<text x="841" y="242" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.987</text>
+<text x="841" y="260" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">62.5%</text>
+<rect x="910" y="220" width="126" height="48" fill="#317882"/>
+<text x="973" y="242" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.851</text>
+<text x="973" y="260" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">67.4%</text>
+<text x="36" y="302" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">RNN</text>
+<rect x="228" y="272" width="126" height="48" fill="#c3d7da"/>
+<text x="291" y="294" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.655</text>
+<text x="291" y="312" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">43.5%</text>
+<rect x="360" y="272" width="126" height="48" fill="#246f7a"/>
+<text x="423" y="294" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.772</text>
+<text x="423" y="312" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">75.4%</text>
+<rect x="492" y="272" width="126" height="48" fill="#10626d"/>
+<text x="555" y="294" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.648</text>
+<text x="555" y="312" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">79.9%</text>
+<rect x="646" y="272" width="126" height="48" fill="#95b9be"/>
+<text x="709" y="294" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.423</text>
+<text x="709" y="312" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">47.1%</text>
+<rect x="778" y="272" width="126" height="48" fill="#3f818a"/>
+<text x="841" y="294" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.936</text>
+<text x="841" y="312" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">64.0%</text>
+<rect x="910" y="272" width="126" height="48" fill="#2a737d"/>
+<text x="973" y="294" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.808</text>
+<text x="973" y="312" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">68.9%</text>
+<text x="36" y="354" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">GRU</text>
+<rect x="228" y="324" width="126" height="48" fill="#d6e2e5"/>
+<text x="291" y="346" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.738</text>
+<text x="291" y="364" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">40.7%</text>
+<rect x="360" y="324" width="126" height="48" fill="#226e78"/>
+<text x="423" y="346" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.760</text>
+<text x="423" y="364" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">75.4%</text>
+<rect x="492" y="324" width="126" height="48" fill="#065c68"/>
+<text x="555" y="346" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.586</text>
+<text x="555" y="364" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">81.1%</text>
+<rect x="646" y="324" width="126" height="48" fill="#8cb2b8"/>
+<text x="709" y="346" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.372</text>
+<text x="709" y="364" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">48.3%</text>
+<rect x="778" y="324" width="126" height="48" fill="#3d8089"/>
+<text x="841" y="346" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.924</text>
+<text x="841" y="364" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">63.7%</text>
+<rect x="910" y="324" width="126" height="48" fill="#2a737d"/>
+<text x="973" y="346" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.809</text>
+<text x="973" y="364" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">68.8%</text>
+<text x="36" y="406" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">LSTM</text>
+<rect x="228" y="376" width="126" height="48" fill="#d9e5e7"/>
+<text x="291" y="398" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.754</text>
+<text x="291" y="416" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">39.9%</text>
+<rect x="360" y="376" width="126" height="48" fill="#347a84"/>
+<text x="423" y="398" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.872</text>
+<text x="423" y="416" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">71.9%</text>
+<rect x="492" y="376" width="126" height="48" fill="#0c606b"/>
+<text x="555" y="398" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.622</text>
+<text x="555" y="416" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">79.9%</text>
+<rect x="646" y="376" width="126" height="48" fill="#94b8bd"/>
+<text x="709" y="398" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.418</text>
+<text x="709" y="416" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">47.0%</text>
+<rect x="778" y="376" width="126" height="48" fill="#3a7e87"/>
+<text x="841" y="398" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.905</text>
+<text x="841" y="416" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">65.8%</text>
+<rect x="910" y="376" width="126" height="48" fill="#29737d"/>
+<text x="973" y="398" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.804</text>
+<text x="973" y="416" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">69.1%</text>
+<text x="36" y="458" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">Transformer</text>
+<rect x="228" y="428" width="126" height="48" fill="#c8dadd"/>
+<text x="291" y="450" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.679</text>
+<text x="291" y="468" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">42.6%</text>
+<rect x="360" y="428" width="126" height="48" fill="#1f6c77"/>
+<text x="423" y="450" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.742</text>
+<text x="423" y="468" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">76.0%</text>
+<rect x="492" y="428" width="126" height="48" fill="#095e69"/>
+<text x="555" y="450" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.604</text>
+<text x="555" y="468" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">81.1%</text>
+<rect x="646" y="428" width="126" height="48" fill="#91b6bc"/>
+<text x="709" y="450" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.402</text>
+<text x="709" y="468" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">46.1%</text>
+<rect x="778" y="428" width="126" height="48" fill="#387c86"/>
+<text x="841" y="450" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.893</text>
+<text x="841" y="468" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">65.8%</text>
+<rect x="910" y="428" width="126" height="48" fill="#25707a"/>
+<text x="973" y="450" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.781</text>
+<text x="973" y="468" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">70.3%</text>
+<text x="36" y="510" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">Mamba-1</text>
+<rect x="228" y="480" width="126" height="48" fill="#c5d8db"/>
+<text x="291" y="502" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.663</text>
+<text x="291" y="520" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">45.6%</text>
+<rect x="360" y="480" width="126" height="48" fill="#28727c"/>
+<text x="423" y="502" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.796</text>
+<text x="423" y="520" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">74.6%</text>
+<rect x="492" y="480" width="126" height="48" fill="#075d68"/>
+<text x="555" y="502" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.595</text>
+<text x="555" y="520" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">81.2%</text>
+<rect x="646" y="480" width="126" height="48" fill="#9abcc1"/>
+<text x="709" y="502" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.447</text>
+<text x="709" y="520" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">45.9%</text>
+<rect x="778" y="480" width="126" height="48" fill="#3f818a"/>
+<text x="841" y="502" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.936</text>
+<text x="841" y="520" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">64.0%</text>
+<rect x="910" y="480" width="126" height="48" fill="#2b747e"/>
+<text x="973" y="502" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.812</text>
+<text x="973" y="520" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">68.6%</text>
+<text x="36" y="562" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">Mamba-2</text>
+<rect x="228" y="532" width="126" height="48" fill="#d5e2e5"/>
+<text x="291" y="554" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.737</text>
+<text x="291" y="572" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">41.3%</text>
+<rect x="360" y="532" width="126" height="48" fill="#29737d"/>
+<text x="423" y="554" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.806</text>
+<text x="423" y="572" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">74.1%</text>
+<rect x="492" y="532" width="126" height="48" fill="#0b5f6b"/>
+<text x="555" y="554" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.621</text>
+<text x="555" y="572" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">80.3%</text>
+<rect x="646" y="532" width="126" height="48" fill="#a3c2c6"/>
+<text x="709" y="554" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.495</text>
+<text x="709" y="572" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">44.7%</text>
+<rect x="778" y="532" width="126" height="48" fill="#42838c"/>
+<text x="841" y="554" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.956</text>
+<text x="841" y="572" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">63.1%</text>
+<rect x="910" y="532" width="126" height="48" fill="#2b747e"/>
+<text x="973" y="554" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.812</text>
+<text x="973" y="572" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">68.5%</text>
+<text x="36" y="614" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">Mamba-3 SISO</text>
+<rect x="228" y="584" width="126" height="48" fill="#d0dfe2"/>
+<text x="291" y="606" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.715</text>
+<text x="291" y="624" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">40.1%</text>
+<rect x="360" y="584" width="126" height="48" fill="#25707a"/>
+<text x="423" y="606" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.777</text>
+<text x="423" y="624" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">75.1%</text>
+<rect x="492" y="584" width="126" height="48" fill="#0c606b"/>
+<text x="555" y="606" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.624</text>
+<text x="555" y="624" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">80.0%</text>
+<rect x="646" y="584" width="126" height="48" fill="#a9c5ca"/>
+<text x="709" y="606" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.525</text>
+<text x="709" y="624" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">44.1%</text>
+<rect x="778" y="584" width="126" height="48" fill="#3f818a"/>
+<text x="841" y="606" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.933</text>
+<text x="841" y="624" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">63.2%</text>
+<rect x="910" y="584" width="126" height="48" fill="#387c86"/>
+<text x="973" y="606" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.893</text>
+<text x="973" y="624" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">66.4%</text>
+<text x="36" y="666" font-size="18" font-weight="400" fill="#142f38" text-anchor="start">Mamba-3 MIMO</text>
+<rect x="228" y="636" width="126" height="48" fill="#e5ecee"/>
+<text x="291" y="658" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.802</text>
+<text x="291" y="676" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">39.8%</text>
+<rect x="360" y="636" width="126" height="48" fill="#28727c"/>
+<text x="423" y="658" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.796</text>
+<text x="423" y="676" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">74.5%</text>
+<rect x="492" y="636" width="126" height="48" fill="#0e616d"/>
+<text x="555" y="658" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.639</text>
+<text x="555" y="676" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">79.9%</text>
+<rect x="646" y="636" width="126" height="48" fill="#98bbc0"/>
+<text x="709" y="658" font-size="17" font-weight="600" fill="#102a32" text-anchor="middle">1.439</text>
+<text x="709" y="676" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">46.4%</text>
+<rect x="778" y="636" width="126" height="48" fill="#41828b"/>
+<text x="841" y="658" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.946</text>
+<text x="841" y="676" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">62.4%</text>
+<rect x="910" y="636" width="126" height="48" fill="#2c747e"/>
+<text x="973" y="658" font-size="17" font-weight="600" fill="white" text-anchor="middle">0.819</text>
+<text x="973" y="676" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">68.6%</text>
+<text x="36" y="728" font-size="18" font-weight="700" fill="#142f38" text-anchor="start">Mean (10 models)</text>
+<rect x="228" y="698" width="126" height="48" fill="#c9dadd"/>
+<text x="291" y="720" font-size="17" font-weight="700" fill="#102a32" text-anchor="middle">1.682</text>
+<text x="291" y="738" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">43.1%</text>
+<rect x="360" y="698" width="126" height="48" fill="#28727c"/>
+<text x="423" y="720" font-size="17" font-weight="700" fill="white" text-anchor="middle">0.798</text>
+<text x="423" y="738" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">74.7%</text>
+<rect x="492" y="698" width="126" height="48" fill="#0c5f6b"/>
+<text x="555" y="720" font-size="17" font-weight="700" fill="white" text-anchor="middle">0.622</text>
+<text x="555" y="738" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">80.3%</text>
+<rect x="646" y="698" width="126" height="48" fill="#95b8bd"/>
+<text x="709" y="720" font-size="17" font-weight="700" fill="#102a32" text-anchor="middle">1.419</text>
+<text x="709" y="738" font-size="13" font-weight="400" fill="#465f67" text-anchor="middle">47.0%</text>
+<rect x="778" y="698" width="126" height="48" fill="#3e8089"/>
+<text x="841" y="720" font-size="17" font-weight="700" fill="white" text-anchor="middle">0.929</text>
+<text x="841" y="738" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">64.0%</text>
+<rect x="910" y="698" width="126" height="48" fill="#2c747e"/>
+<text x="973" y="720" font-size="17" font-weight="700" fill="white" text-anchor="middle">0.819</text>
+<text x="973" y="738" font-size="13" font-weight="400" fill="#d7ecee" text-anchor="middle">68.6%</text>
+<text x="36" y="772" font-size="14" font-weight="600" fill="#142f38" text-anchor="start">Primary 20−cell CE diff (AdamW − ES):  64 updates −0.6866 (95% CI [−0.7004, −0.6712], Holm p=0.0039)   ·   320 updates −0.8301 (95% CI [−0.8446, −0.8153], Holm p=0.0039)</text>
+<text x="36" y="798" font-size="14" font-weight="400" fill="#465f67" text-anchor="start">Marked-symbol retrieval (4 models, 10 seeds):  ES CE 0.915 (60.5%)   ·   AdamW-64 CE 0.558 (73.7%)   ·   AdamW-320 CE 0.009 (99.4%)</text>
+<text x="36" y="824" font-size="14" font-weight="400" fill="#465f67" text-anchor="start">Fresh paired seeds 10401–10410 · 1,000 validation examples per task · 7 × 7 pooled images · f64 Rust kernels · no checkpoint selection</text>
+<text x="36" y="846" font-size="13" font-weight="400" fill="#526b74" text-anchor="start">Source   iES-Rust   /   results/backprop.jsonl   +   results/backprop_calibration.jsonl</text>
+</g>
+</svg>

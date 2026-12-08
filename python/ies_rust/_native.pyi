@@ -84,6 +84,39 @@ class NumericCnn:
 def nn_run(
     op: str, dims: list[int], buffers: list[bytes], options: list[float]
 ) -> list[bytes]: ...
+def backprop_forward(
+    arch: str, marked: bool, weights: bytes, x: bytes
+) -> bytes: ...
+def backprop_grad(
+    arch: str, marked: bool, weights: bytes, x: bytes, labels: list[int]
+) -> tuple[float, bytes]: ...
+def backprop_adamw(
+    arch: str,
+    marked: bool,
+    weights: bytes,
+    x: bytes,
+    labels: list[int],
+    batch_size: int,
+    passes: int,
+    lr: float,
+    beta1: float = 0.9,
+    beta2: float = 0.999,
+    eps: float = 1e-8,
+    weight_decay: float = 0.01,
+) -> tuple[bytes, float, int]: ...
+def es_push_train(
+    arch: str,
+    marked: bool,
+    mode: str,
+    weights: bytes,
+    x: bytes,
+    labels: list[int],
+    batch_size: int,
+    budget_fwds: int,
+    head_lr: float,
+    trunk_radius: float,
+    seed: int,
+) -> tuple[bytes, int, int]: ...
 def behavior_grid(
     weights: bytes, sizes: list[int], levels: int
 ) -> tuple[bytes, bytes]: ...
