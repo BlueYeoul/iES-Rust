@@ -3,15 +3,17 @@
 Gradient-free search for real, ternary and mixed-weight networks. Rust implements
 the CPU kernels, model state, proposals and readout fitting. Python schedules
 runs, defines custom scalar objectives and compares paired seeds. The Rust core
-has no dependencies.
+uses `libm` for the Gaussian error function in GELU.
+
+[신경망 모듈과 수치 검증](NN.ko.md) · [Mamba reference results](results/mamba_parity.json) · [Initialization diagnostic](results/nn_retention.json)
 
 [실수와 삼진 비교](PRECISION.ko.md) · [삼진 연구 노트](RESEARCH.ko.md) · [Study design](experiments/precision-plan.md) · [Python types](python/ies_rust/_native.pyi)
 
 ## Quick start
 
 Use Rust 1.88+ with Cargo on your path, a standard CPython 3.12+ build and uv.
-The first invocation builds the native extension locally. There are no Python
-runtime dependencies.
+The first invocation builds the native extension locally. The base package has
+no Python runtime dependencies. Install the optional `nn` extra for Torch tensors.
 
 ```sh
 git clone https://github.com/BlueYeoul/iES-Rust.git
@@ -25,6 +27,43 @@ After editing Rust sources, run `uv run --locked maturin develop --release --loc
 to refresh the extension. The standalone Rust API is in [ies-core](crates/core/src/lib.rs).
 The package is distributed from this repository. No package registry is required
 for iES-Rust itself.
+
+## Torch modules with Rust forward passes
+
+Run `uv sync --locked --extra nn` and `uv run --locked --extra nn pytest -q`.
+Use the following example in a script with `uv run --locked --extra nn`.
+
+```python
+import torch
+from ies_rust import nn, optim
+
+torch.manual_seed(7)
+model = nn.Sequential(
+    nn.Embedding(32, 16),
+    nn.Mamba3(16, d_state=8, headdim=4, is_mimo=True, mimo_rank=2),
+    nn.RMSNorm(16),
+    nn.Linear(16, 32),
+).eval()
+tokens = torch.randint(32, (4, 17))
+loss = nn.CrossEntropyLoss()
+search = optim.ES(model.parameters(), radius=0.03, edits=64, seed=42)
+
+def objective():
+    logits = model(tokens[:, :-1])
+    return loss(logits.transpose(1, 2), tokens[:, 1:])
+
+for _ in range(10):
+    print(search.step(objective))
+```
+
+The example scores three candidates on the same batch per step. Modules use
+real Torch containers, parameters, initialization draws and state dictionaries.
+Rust evaluates the forward kernels and proposes and selects ES candidates.
+The CPU bridge copies buffers and uses f64 arithmetic internally. It accepts
+float32/float64 tensors and provides no backward pass. The API also covers
+CNN components, stacked bidirectional RNN/GRU/LSTM, Transformer encoders and
+decoders, Mamba-1, Mamba-2, and both SISO and MIMO Mamba-3. See the
+[validation guide](NN.ko.md) for exact coverage and limitations.
 
 ## Continuous search and mixed precision
 

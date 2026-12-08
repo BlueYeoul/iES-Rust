@@ -1,0 +1,309 @@
+{
+  "dataset": "MNIST",
+  "train": 40,
+  "dev": 400,
+  "steps": 100,
+  "evaluations_per_step": 3,
+  "rows": [
+    {
+      "name": "Linear",
+      "seed": 11,
+      "parameters": 500,
+      "changed": 500,
+      "train_ce_before": 2.3442044258117676,
+      "train_ce_after": 1.9486194849014282,
+      "dev_accuracy_before": 0.075,
+      "dev_accuracy_after": 0.3125
+    },
+    {
+      "name": "Linear",
+      "seed": 29,
+      "parameters": 500,
+      "changed": 500,
+      "train_ce_before": 2.324810743331909,
+      "train_ce_after": 1.942358374595642,
+      "dev_accuracy_before": 0.035,
+      "dev_accuracy_after": 0.2075
+    },
+    {
+      "name": "Linear",
+      "seed": 41,
+      "parameters": 500,
+      "changed": 500,
+      "train_ce_before": 2.39127254486084,
+      "train_ce_after": 1.9457372426986694,
+      "dev_accuracy_before": 0.115,
+      "dev_accuracy_after": 0.275
+    },
+    {
+      "name": "CNN",
+      "seed": 11,
+      "parameters": 410,
+      "changed": 410,
+      "train_ce_before": 2.349921226501465,
+      "train_ce_after": 2.125948667526245,
+      "dev_accuracy_before": 0.1,
+      "dev_accuracy_after": 0.28
+    },
+    {
+      "name": "CNN",
+      "seed": 29,
+      "parameters": 410,
+      "changed": 410,
+      "train_ce_before": 2.3318538665771484,
+      "train_ce_after": 2.137593984603882,
+      "dev_accuracy_before": 0.105,
+      "dev_accuracy_after": 0.2475
+    },
+    {
+      "name": "CNN",
+      "seed": 41,
+      "parameters": 410,
+      "changed": 408,
+      "train_ce_before": 2.3146181106567383,
+      "train_ce_after": 2.1280932426452637,
+      "dev_accuracy_before": 0.135,
+      "dev_accuracy_after": 0.1875
+    },
+    {
+      "name": "RNN",
+      "seed": 11,
+      "parameters": 794,
+      "changed": 786,
+      "train_ce_before": 2.415813684463501,
+      "train_ce_after": 1.968414306640625,
+      "dev_accuracy_before": 0.1,
+      "dev_accuracy_after": 0.11
+    },
+    {
+      "name": "RNN",
+      "seed": 29,
+      "parameters": 794,
+      "changed": 792,
+      "train_ce_before": 2.485182762145996,
+      "train_ce_after": 1.8757939338684082,
+      "dev_accuracy_before": 0.0975,
+      "dev_accuracy_after": 0.22
+    },
+    {
+      "name": "RNN",
+      "seed": 41,
+      "parameters": 794,
+      "changed": 792,
+      "train_ce_before": 2.508315086364746,
+      "train_ce_after": 1.9558849334716797,
+      "dev_accuracy_before": 0.1125,
+      "dev_accuracy_after": 0.1475
+    },
+    {
+      "name": "GRU",
+      "seed": 11,
+      "parameters": 1082,
+      "changed": 1071,
+      "train_ce_before": 2.305868148803711,
+      "train_ce_after": 1.9567614793777466,
+      "dev_accuracy_before": 0.065,
+      "dev_accuracy_after": 0.26
+    },
+    {
+      "name": "GRU",
+      "seed": 29,
+      "parameters": 1082,
+      "changed": 1075,
+      "train_ce_before": 2.6817071437835693,
+      "train_ce_after": 2.09521484375,
+      "dev_accuracy_before": 0.1,
+      "dev_accuracy_after": 0.2225
+    },
+    {
+      "name": "GRU",
+      "seed": 41,
+      "parameters": 1082,
+      "changed": 1078,
+      "train_ce_before": 2.4547359943389893,
+      "train_ce_after": 2.1729753017425537,
+      "dev_accuracy_before": 0.1,
+      "dev_accuracy_after": 0.17
+    },
+    {
+      "name": "LSTM",
+      "seed": 11,
+      "parameters": 1226,
+      "changed": 1221,
+      "train_ce_before": 2.3120834827423096,
+      "train_ce_after": 1.9085614681243896,
+      "dev_accuracy_before": 0.08,
+      "dev_accuracy_after": 0.24
+    },
+    {
+      "name": "LSTM",
+      "seed": 29,
+      "parameters": 1226,
+      "changed": 1216,
+      "train_ce_before": 2.4532012939453125,
+      "train_ce_after": 1.954034447669983,
+      "dev_accuracy_before": 0.1,
+      "dev_accuracy_after": 0.175
+    },
+    {
+      "name": "LSTM",
+      "seed": 41,
+      "parameters": 1226,
+      "changed": 1226,
+      "train_ce_before": 2.4941983222961426,
+      "train_ce_after": 2.0954043865203857,
+      "dev_accuracy_before": 0.1,
+      "dev_accuracy_after": 0.19
+    },
+    {
+      "name": "Transformer",
+      "seed": 11,
+      "parameters": 1250,
+      "changed": 1245,
+      "train_ce_before": 2.4419732093811035,
+      "train_ce_after": 1.9644678831100464,
+      "dev_accuracy_before": 0.09,
+      "dev_accuracy_after": 0.2625
+    },
+    {
+      "name": "Transformer",
+      "seed": 29,
+      "parameters": 1250,
+      "changed": 1245,
+      "train_ce_before": 2.588961362838745,
+      "train_ce_after": 1.7763516902923584,
+      "dev_accuracy_before": 0.1125,
+      "dev_accuracy_after": 0.3075
+    },
+    {
+      "name": "Transformer",
+      "seed": 41,
+      "parameters": 1250,
+      "changed": 1249,
+      "train_ce_before": 2.371011734008789,
+      "train_ce_after": 1.4477438926696777,
+      "dev_accuracy_before": 0.0425,
+      "dev_accuracy_after": 0.355
+    },
+    {
+      "name": "Mamba",
+      "seed": 11,
+      "parameters": 1010,
+      "changed": 1008,
+      "train_ce_before": 2.4138059616088867,
+      "train_ce_after": 1.8491774797439575,
+      "dev_accuracy_before": 0.1375,
+      "dev_accuracy_after": 0.1375
+    },
+    {
+      "name": "Mamba",
+      "seed": 29,
+      "parameters": 1010,
+      "changed": 1007,
+      "train_ce_before": 2.443018674850464,
+      "train_ce_after": 1.9573582410812378,
+      "dev_accuracy_before": 0.0975,
+      "dev_accuracy_after": 0.2525
+    },
+    {
+      "name": "Mamba",
+      "seed": 41,
+      "parameters": 1010,
+      "changed": 1007,
+      "train_ce_before": 2.3486409187316895,
+      "train_ce_after": 1.7031728029251099,
+      "dev_accuracy_before": 0.145,
+      "dev_accuracy_after": 0.32
+    },
+    {
+      "name": "Mamba2",
+      "seed": 11,
+      "parameters": 1016,
+      "changed": 1009,
+      "train_ce_before": 2.470552921295166,
+      "train_ce_after": 1.7613494396209717,
+      "dev_accuracy_before": 0.1225,
+      "dev_accuracy_after": 0.225
+    },
+    {
+      "name": "Mamba2",
+      "seed": 29,
+      "parameters": 1016,
+      "changed": 1011,
+      "train_ce_before": 2.5878047943115234,
+      "train_ce_after": 1.8795983791351318,
+      "dev_accuracy_before": 0.045,
+      "dev_accuracy_after": 0.2225
+    },
+    {
+      "name": "Mamba2",
+      "seed": 41,
+      "parameters": 1016,
+      "changed": 1008,
+      "train_ce_before": 2.338941812515259,
+      "train_ce_after": 1.8495099544525146,
+      "dev_accuracy_before": 0.09,
+      "dev_accuracy_after": 0.2175
+    },
+    {
+      "name": "Mamba3",
+      "seed": 11,
+      "parameters": 990,
+      "changed": 986,
+      "train_ce_before": 2.3236799240112305,
+      "train_ce_after": 1.6547553539276123,
+      "dev_accuracy_before": 0.1625,
+      "dev_accuracy_after": 0.295
+    },
+    {
+      "name": "Mamba3",
+      "seed": 29,
+      "parameters": 990,
+      "changed": 986,
+      "train_ce_before": 2.400651216506958,
+      "train_ce_after": 1.7905110120773315,
+      "dev_accuracy_before": 0.1075,
+      "dev_accuracy_after": 0.2675
+    },
+    {
+      "name": "Mamba3",
+      "seed": 41,
+      "parameters": 990,
+      "changed": 987,
+      "train_ce_before": 2.5102367401123047,
+      "train_ce_after": 1.6747993230819702,
+      "dev_accuracy_before": 0.0575,
+      "dev_accuracy_after": 0.2875
+    },
+    {
+      "name": "Mamba3-MIMO",
+      "seed": 11,
+      "parameters": 1118,
+      "changed": 1116,
+      "train_ce_before": 2.4641764163970947,
+      "train_ce_after": 1.7053755521774292,
+      "dev_accuracy_before": 0.0875,
+      "dev_accuracy_after": 0.3325
+    },
+    {
+      "name": "Mamba3-MIMO",
+      "seed": 29,
+      "parameters": 1118,
+      "changed": 1116,
+      "train_ce_before": 2.483386516571045,
+      "train_ce_after": 1.6658443212509155,
+      "dev_accuracy_before": 0.1,
+      "dev_accuracy_after": 0.28
+    },
+    {
+      "name": "Mamba3-MIMO",
+      "seed": 41,
+      "parameters": 1118,
+      "changed": 1115,
+      "train_ce_before": 2.513524293899536,
+      "train_ce_after": 1.7407073974609375,
+      "dev_accuracy_before": 0.0925,
+      "dev_accuracy_after": 0.2575
+    }
+  ]
+}

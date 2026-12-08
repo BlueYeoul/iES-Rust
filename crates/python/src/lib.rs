@@ -1,4 +1,5 @@
 use ies_core::{mqar, search, ternary, vision};
+mod nn;
 mod numeric;
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyBytes};
 
@@ -157,6 +158,7 @@ impl Mqar {
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     numeric::register(m)?;
+    nn::register(m)?;
     m.add_class::<Images>()?;
     m.add_class::<Search>()?;
     m.add_class::<Mqar>()?;

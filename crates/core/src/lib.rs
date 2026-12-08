@@ -3,6 +3,7 @@
 mod blocks;
 mod kernels;
 pub mod mqar;
+pub mod nn;
 pub mod search;
 pub mod ternary;
 pub mod vision;
