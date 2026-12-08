@@ -111,8 +111,11 @@ def train_one(task, name, levels, seed, arm, training, dev):
         if arm == "original"
         else optim.BehaviorES(
             model.parameters(),
-            rule={"pair": "pair", "additive": "additive"}.get(arm, "ce"),
+            rule={"pair": "pair", "additive": "additive", "ray_add": "additive"}.get(
+                arm, "ce"
+            ),
             levels=levels,
+            one_sided=arm.startswith("ray"),
             **common,
         )
     )
@@ -130,9 +133,9 @@ def train_one(task, name, levels, seed, arm, training, dev):
         calls += 1
         logits, state = forward(model, name, x, task)
         value = loss(logits, y)
-        if arm == "trace":
+        if arm in ("trace", "ray_trace"):
             return value, logits, state
-        if arm == "output":
+        if arm in ("output", "ray"):
             return value, logits
         return value
 
@@ -199,6 +202,8 @@ def job(spec):
     task, name, levels, seed = spec
     training, dev = digits(seed) if task == "mnist" else marked(seed)
     arms = ["pair", "additive", "output", "trace"]
+    if seed >= 7201:
+        arms = ["pair", "output", "ray", "ray_trace", "ray_add"]
     if not levels:
         arms.append("original")
     random.Random(f"{seed}-{name}-{levels}").shuffle(arms)
@@ -208,9 +213,10 @@ def job(spec):
     return rows
 
 
-def specs():
-    return list(product(["mnist"], NAMES, [0, 3, 1], SEEDS)) + list(
-        product(["marked"], TASKS, [0], SEEDS)
+def specs(followup=False):
+    seeds = range(7201, 7211) if followup else SEEDS
+    return list(product(["mnist"], NAMES, [0, 3, 1], seeds)) + list(
+        product(["marked"], TASKS, [0], seeds)
     )
 
 
@@ -218,10 +224,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--followup", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     pending = []
-    for spec in specs():
+    for spec in specs(args.followup):
         dest = args.out / ("{}-{}-{}-{}.json".format(*spec))
         if not dest.exists():
             pending.append((spec, dest))

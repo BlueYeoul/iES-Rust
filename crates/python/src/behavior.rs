@@ -64,6 +64,28 @@ impl MutationBatch {
         .map(Self)
         .map_err(error)
     }
+    #[staticmethod]
+    fn rays(
+        parent: &[u8],
+        scales: &[u8],
+        levels: usize,
+        blocks: usize,
+        edits: usize,
+        radius: f64,
+        seed: u64,
+    ) -> PyResult<Self> {
+        Batch::rays(
+            &read(parent)?,
+            &read(scales)?,
+            levels,
+            blocks,
+            edits,
+            radius,
+            seed,
+        )
+        .map(Self)
+        .map_err(error)
+    }
     fn probes<'py>(&self, py: Python<'py>) -> PyResult<Vec<Bytes<'py>>> {
         self.0.probes().iter().map(|x| write(py, x)).collect()
     }

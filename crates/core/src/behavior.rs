@@ -2,6 +2,7 @@
 //! A base-3 digit keeps a block or takes one of its two legal alternatives.
 //! The optimizer receives scalar losses and model responses, never targets.
 use crate::{kernels::Rng, Result};
+mod rays;
 
 pub const MAX_BLOCKS: usize = 8;
 
@@ -20,6 +21,7 @@ pub struct Batch {
     blocks: usize,
     probes: Vec<Vec<f64>>,
     positions: Vec<Vec<usize>>,
+    rays: Option<rays::Layout>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -156,6 +158,7 @@ impl Batch {
             blocks,
             probes,
             positions,
+            rays: None,
         })
     }
     pub fn probes(&self) -> &[Vec<f64>] {
@@ -163,6 +166,9 @@ impl Batch {
     }
 
     pub fn merge(&self, mut code: usize) -> Result<Vec<f64>> {
+        if let Some(layout) = &self.rays {
+            return layout.merge(self, code);
+        }
         if code >= 3usize.pow(self.blocks as u32) {
             return Err("invalid merge code");
         }
@@ -191,6 +197,9 @@ impl Batch {
     ) -> Result<[Choice; 2]> {
         if self.blocks < 2 || losses.len() != self.probes.len() || !finite(losses) {
             return Err("need two or more blocks and one finite loss per probe");
+        }
+        if let Some(layout) = &self.rays {
+            return layout.select(losses, outputs, traces, rule);
         }
         let mut model = Response::new(losses, outputs, rule)?;
         let gram = if traces.is_empty() {
@@ -400,4 +409,171 @@ pub fn best(losses: &[f64]) -> Result<usize> {
         return Err("expected finite losses");
     }
     Ok((1..losses.len()).fold(0, |a, b| if losses[b] < losses[a] { b } else { a }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn affine(w: &[f64]) -> Vec<f64> {
+        (0..12)
+            .map(|i| {
+                0.13 * i as f64
+                    + w.iter()
+                        .enumerate()
+                        .map(|(j, x)| x * ((i * 7 + j * 3 + i * j) % 17) as f64 / 13.)
+                        .sum::<f64>()
+            })
+            .collect()
+    }
+    fn loss(x: &[f64], rule: Rule) -> f64 {
+        match rule {
+            Rule::Mse => {
+                x.iter()
+                    .enumerate()
+                    .map(|(i, v)| (v - 0.12 * i as f64).powi(2))
+                    .sum::<f64>()
+                    / x.len() as f64
+            }
+            Rule::CrossEntropy(c) => {
+                x.chunks_exact(c)
+                    .enumerate()
+                    .map(|(i, row)| row.iter().map(|v| v.exp()).sum::<f64>().ln() - row[i % c])
+                    .sum::<f64>()
+                    / (x.len() / c) as f64
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    #[test]
+    fn all_affine_scores_match_actual_forward() {
+        for levels in [0, 1, 3] {
+            let parent = (0..12)
+                .map(|i| {
+                    if i % 2 == 0 {
+                        0.
+                    } else if i % 4 == 1 {
+                        1.
+                    } else {
+                        -1.
+                    }
+                })
+                .collect::<Vec<f64>>();
+            let (base, scales) = if levels == 0 {
+                (parent, vec![])
+            } else {
+                grid(&parent, &[12], levels).unwrap()
+            };
+            for rays in [false, true] {
+                let batch = if rays {
+                    Batch::rays(&base, &scales, levels, 3, 2, 0.17, 21)
+                } else {
+                    Batch::new(&base, &scales, levels, 6, 2, 0.17, 21)
+                }
+                .unwrap();
+                let y = batch.probes.iter().map(|w| affine(w)).collect::<Vec<_>>();
+                for rule in [Rule::Mse, Rule::CrossEntropy(3)] {
+                    let observed = y.iter().map(|x| loss(x, rule)).collect::<Vec<_>>();
+                    let (values, outputs) = if let Some(layout) = &batch.rays {
+                        layout.observations(&observed, &y, rule).unwrap()
+                    } else {
+                        (observed.clone(), y.clone())
+                    };
+                    let mut model = Response::new(&values, &outputs, rule).unwrap();
+                    let mut maxerr = 0_f64;
+                    let mut minimum = f64::INFINITY;
+                    for code in 0..729 {
+                        let w = batch.merge(code).unwrap();
+                        if levels > 0 {
+                            assert!(w
+                                .iter()
+                                .all(|&x| x.abs() <= 1. && (x * levels as f64).fract() == 0.));
+                        }
+                        let selected = (0..6)
+                            .filter_map(|g| {
+                                let digit = code / 3usize.pow(g) % 3;
+                                (digit != 0).then(|| 2 * g as usize + digit - 1)
+                            })
+                            .collect::<Vec<_>>();
+                        let actual = loss(&affine(&w), rule);
+                        if selected.len() >= 2 {
+                            minimum = minimum.min(actual)
+                        }
+                        maxerr = maxerr.max((actual - model.predict(&selected)).abs());
+                    }
+                    println!(
+                        "levels={levels} one_sided={rays} {rule:?} n=729 max_error={maxerr:.3e}"
+                    );
+                    assert!(maxerr < 1e-11);
+                    let choices = batch.select(&observed, &y, &[], rule).unwrap();
+                    assert_ne!(choices[0].code, choices[1].code);
+                    if !rays {
+                        assert!((choices[0].prediction - minimum).abs() < 1e-11)
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cancellation_changes_a_merge_without_changing_single_losses() {
+        let b = Batch::new(&[0.; 4], &[], 0, 2, 1, 0.1, 101).unwrap();
+        let l = [10., 5., 6., 5., 7.];
+        let raw = b.select(&l, &[], &[], Rule::Additive).unwrap();
+        let constrained = b
+            .select(
+                &l,
+                &[],
+                &[vec![0.], vec![1.], vec![1.], vec![1.], vec![-1.]],
+                Rule::Additive,
+            )
+            .unwrap();
+        assert_eq!(raw[0].code, constrained[0].code);
+        assert_ne!(raw[1].code, constrained[1].code);
+        assert_eq!(constrained[1].drift_squared, 0.);
+    }
+
+    #[test]
+    fn zero_loss_change_can_hide_a_perfect_joint_solution() {
+        // Both isolated moves worsen or preserve MSE. Taken together they
+        // cancel opposite errors and remove the original residual.
+        let b = Batch::new(&[0.; 4], &[], 0, 2, 1, 0.1, 0).unwrap();
+        let y = vec![
+            vec![1., 0.],
+            vec![0.5, 2.],
+            vec![1., 1.],
+            vec![0.5, -2.],
+            vec![1., 1.],
+        ];
+        let losses = y
+            .iter()
+            .map(|x| x.iter().map(|z| z * z).sum::<f64>() / 2.)
+            .collect::<Vec<_>>();
+        let choice = b.select(&losses, &y, &[], Rule::Mse).unwrap()[0];
+        assert_eq!(choice.code, 4);
+        assert!(choice.prediction.abs() < 1e-14);
+        assert_ne!(
+            choice.code,
+            b.select(&losses, &[], &[], Rule::Additive).unwrap()[0].code
+        );
+    }
+
+    #[test]
+    fn validate_inputs_and_stable_ties() {
+        assert_eq!(best(&[1., 1., 1.]).unwrap(), 0);
+        assert!(best(&[0., f64::NAN]).is_err());
+        assert!(grid(&[0.; 2], &[3], 1).is_err());
+        assert!(Batch::new(&[0.1; 4], &[1.; 4], 1, 2, 1, 0.1, 0).is_err());
+        assert!(Batch::rays(&[0.; 5], &[], 0, 3, 1, 0.1, 0).is_err());
+        let b = Batch::new(&[0.; 5], &[], 0, 2, 1, 0.1, 0).unwrap();
+        assert!(b.merge(9).is_err());
+        assert!(b.select(&[0.; 5], &[], &[], Rule::Mse).is_err());
+        assert!(b
+            .select(&[0.; 5], &vec![vec![0.; 4]; 5], &[], Rule::CrossEntropy(3))
+            .is_err());
+        assert!(b
+            .select(&[0.; 5], &[], &[vec![1.]], Rule::Additive)
+            .is_err());
+    }
 }

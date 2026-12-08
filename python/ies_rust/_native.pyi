@@ -100,6 +100,16 @@ class MutationBatch:
         radius: float,
         seed: int,
     ) -> None: ...
+    @staticmethod
+    def rays(
+        parent: bytes,
+        scales: bytes,
+        levels: int,
+        blocks: int,
+        edits: int,
+        radius: float,
+        seed: int,
+    ) -> MutationBatch: ...
     def probes(self) -> list[bytes]: ...
     def merge(self, code: int) -> bytes: ...
     def select(

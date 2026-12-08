@@ -1,0 +1,2260 @@
+{
+  "runs": 1840,
+  "train_forwards": 1766400,
+  "target": "ray",
+  "primary_ce_gain": {
+    "pair": {
+      "gain": 0.11429459706563519,
+      "ci95": [
+        0.10622489892566542,
+        0.12233331555791097
+      ],
+      "flip_p": 0.001953125,
+      "by_seed": [
+        0.11349653261679009,
+        0.10721689884387943,
+        0.1299464280291451,
+        0.10927543339158662,
+        0.11982583312781964,
+        0.1272249373344863,
+        0.09844870518379982,
+        0.13427715094519602,
+        0.11214328286444014,
+        0.09109076831920862
+      ],
+      "holm_p": 0.00390625
+    },
+    "output": {
+      "gain": 0.12380725596722678,
+      "ci95": [
+        0.113517839641277,
+        0.13475576566424044
+      ],
+      "flip_p": 0.001953125,
+      "by_seed": [
+        0.1388115122206817,
+        0.10971953899341438,
+        0.11688800611200424,
+        0.09661672532699521,
+        0.12779732003577104,
+        0.1330054721932708,
+        0.11249230914339023,
+        0.15831896241803098,
+        0.13513546203650495,
+        0.10928725119220419
+      ],
+      "holm_p": 0.00390625
+    }
+  },
+  "marked_ce_gain": {
+    "pair": {
+      "gain": 0.135163035695045,
+      "ci95": [
+        0.08507480712342738,
+        0.18442068473622836
+      ],
+      "flip_p": 0.001953125,
+      "by_seed": [
+        0.013323820350284094,
+        0.2029717908995351,
+        0.11101401240430693,
+        0.011341794669530808,
+        0.08838135245662579,
+        0.15444974272384276,
+        0.2596540506201772,
+        0.24126498503506405,
+        0.12798404946883082,
+        0.14124475832225244
+      ]
+    },
+    "output": {
+      "gain": 0.044509773973517006,
+      "ci95": [
+        -0.005753460384214484,
+        0.09493662839456667
+      ],
+      "flip_p": 0.12109375,
+      "by_seed": [
+        0.04339402939618689,
+        0.0924942201847193,
+        -0.03403878102976245,
+        -0.08846143654557509,
+        0.059967089856292816,
+        0.04290171391667197,
+        0.056142790774384915,
+        0.1892181715163831,
+        -0.044778400706982704,
+        0.12825834237285128
+      ]
+    }
+  },
+  "mnist": {
+    "pair": {
+      "n": 300,
+      "ce": 2.073858504557169,
+      "accuracy_pct": 28.007,
+      "seconds": 0.13404392666666667,
+      "second_wins": 0,
+      "merge_win_rate": 0.0,
+      "mae": null
+    },
+    "output": {
+      "n": 300,
+      "ce": 2.0833711634587604,
+      "accuracy_pct": 27.351,
+      "seconds": 0.16926763,
+      "second_wins": 4579,
+      "merge_win_rate": 0.9097916666666667,
+      "mae": 0.005451586674585262
+    },
+    "ray": {
+      "n": 300,
+      "ce": 1.9595639074915339,
+      "accuracy_pct": 33.41733333333334,
+      "seconds": 0.14520878666666667,
+      "second_wins": 2446,
+      "merge_win_rate": 0.9708333333333333,
+      "mae": 0.012922005120921266
+    },
+    "ray_trace": {
+      "n": 300,
+      "ce": 1.966086528649206,
+      "accuracy_pct": 33.205,
+      "seconds": 0.15636553666666667,
+      "second_wins": 2161,
+      "merge_win_rate": 0.9711979166666667,
+      "mae": 0.012195722260514403
+    },
+    "ray_add": {
+      "n": 300,
+      "ce": 2.046711952914323,
+      "accuracy_pct": 29.292666666666666,
+      "seconds": 0.13447033333333333,
+      "second_wins": 7344,
+      "merge_win_rate": 0.8919270833333334,
+      "mae": 0.06341855636613206
+    }
+  },
+  "panels": [
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": null,
+      "arms": {
+        "pair": {
+          "n": 100,
+          "ce": 1.9536788021029985,
+          "accuracy_pct": 33.131,
+          "seconds": 0.13278518,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 100,
+          "ce": 1.9504161026487057,
+          "accuracy_pct": 33.425,
+          "seconds": 0.16854713,
+          "second_wins": 1754,
+          "merge_win_rate": 0.99015625,
+          "mae": 0.003738287150655487
+        },
+        "ray": {
+          "n": 100,
+          "ce": 1.7369590274869358,
+          "accuracy_pct": 41.57899999999999,
+          "seconds": 0.14452741,
+          "second_wins": 200,
+          "merge_win_rate": 0.99921875,
+          "mae": 0.00814317515180217
+        },
+        "ray_trace": {
+          "n": 100,
+          "ce": 1.7576301887038202,
+          "accuracy_pct": 40.774,
+          "seconds": 0.15572964,
+          "second_wins": 146,
+          "merge_win_rate": 0.99828125,
+          "mae": 0.007702684143310585
+        },
+        "ray_add": {
+          "n": 100,
+          "ce": 1.9029437097997235,
+          "accuracy_pct": 34.993,
+          "seconds": 0.13381615,
+          "second_wins": 2117,
+          "merge_win_rate": 0.93703125,
+          "mae": 0.06673991620797831
+        },
+        "original": {
+          "n": 100,
+          "ce": 1.9792547429598062,
+          "accuracy_pct": 32.191,
+          "seconds": 0.17790085,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "Linear",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9063805861100953,
+          "accuracy_pct": 37.769999999999996,
+          "seconds": 0.0286763,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.9182865207475739,
+          "accuracy_pct": 40.35,
+          "seconds": 0.0612097,
+          "second_wins": 0,
+          "merge_win_rate": 1.0,
+          "mae": 1.7305601396344628e-15
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.6269119198772457,
+          "accuracy_pct": 51.589999999999996,
+          "seconds": 0.038615899999999995,
+          "second_wins": 0,
+          "merge_win_rate": 1.0,
+          "mae": 3.0260516314939425e-15
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.6269119198772457,
+          "accuracy_pct": 51.589999999999996,
+          "seconds": 0.0421222,
+          "second_wins": 0,
+          "merge_win_rate": 1.0,
+          "mae": 2.5623600463653416e-15
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.6538167394125445,
+          "accuracy_pct": 49.230000000000004,
+          "seconds": 0.028712500000000002,
+          "second_wins": 16,
+          "merge_win_rate": 1.0,
+          "mae": 0.005410762486738861
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.9655137276200214,
+          "accuracy_pct": 35.489999999999995,
+          "seconds": 0.045989199999999994,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "CNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.0275231966368943,
+          "accuracy_pct": 33.92,
+          "seconds": 0.0968185,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.068382007738581,
+          "accuracy_pct": 32.9,
+          "seconds": 0.13098369999999998,
+          "second_wins": 155,
+          "merge_win_rate": 1.0,
+          "mae": 0.0005252360829115538
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7403173311456723,
+          "accuracy_pct": 46.14,
+          "seconds": 0.10716200000000001,
+          "second_wins": 8,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.0014663424915966794
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.7506215623868129,
+          "accuracy_pct": 45.35,
+          "seconds": 0.1174493,
+          "second_wins": 7,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.001418112283536719
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8229685015989265,
+          "accuracy_pct": 42.92,
+          "seconds": 0.0978826,
+          "second_wins": 90,
+          "merge_win_rate": 0.9921875,
+          "mae": 0.009383850429796274
+        },
+        "original": {
+          "n": 10,
+          "ce": 2.110895935781837,
+          "accuracy_pct": 30.959999999999997,
+          "seconds": 0.11563939999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "RNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.924028543720063,
+          "accuracy_pct": 32.78,
+          "seconds": 0.0846154,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.9330812366994607,
+          "accuracy_pct": 33.410000000000004,
+          "seconds": 0.11876279999999999,
+          "second_wins": 189,
+          "merge_win_rate": 0.9890625,
+          "mae": 0.002862084151302185
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.636199184758532,
+          "accuracy_pct": 44.410000000000004,
+          "seconds": 0.0964614,
+          "second_wins": 15,
+          "merge_win_rate": 1.0,
+          "mae": 0.0071289013734153125
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.6449895272491908,
+          "accuracy_pct": 43.410000000000004,
+          "seconds": 0.1103568,
+          "second_wins": 13,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.006495459446290886
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8569029030437356,
+          "accuracy_pct": 34.95,
+          "seconds": 0.08620989999999999,
+          "second_wins": 299,
+          "merge_win_rate": 0.9,
+          "mae": 0.08171984969963472
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.9473140120565624,
+          "accuracy_pct": 32.64,
+          "seconds": 0.12170600000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "GRU",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9640575878313318,
+          "accuracy_pct": 31.15,
+          "seconds": 0.0986839,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.9193668498097285,
+          "accuracy_pct": 32.760000000000005,
+          "seconds": 0.1340129,
+          "second_wins": 176,
+          "merge_win_rate": 0.9875,
+          "mae": 0.0020541212907276385
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7239790110821036,
+          "accuracy_pct": 41.339999999999996,
+          "seconds": 0.10907340000000001,
+          "second_wins": 16,
+          "merge_win_rate": 1.0,
+          "mae": 0.005211101003374241
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.7494691419030577,
+          "accuracy_pct": 40.65,
+          "seconds": 0.1249449,
+          "second_wins": 15,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.005347084864225893
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8914433021593975,
+          "accuracy_pct": 34.010000000000005,
+          "seconds": 0.0996602,
+          "second_wins": 310,
+          "merge_win_rate": 0.9,
+          "mae": 0.06909510571178835
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.9369057657291602,
+          "accuracy_pct": 34.55,
+          "seconds": 0.14337830000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "LSTM",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.0105390550210918,
+          "accuracy_pct": 31.25,
+          "seconds": 0.1120087,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.9922092577437298,
+          "accuracy_pct": 29.55,
+          "seconds": 0.1461304,
+          "second_wins": 161,
+          "merge_win_rate": 0.98125,
+          "mae": 0.0017041701863016695
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7191030761027641,
+          "accuracy_pct": 38.64,
+          "seconds": 0.12451140000000001,
+          "second_wins": 8,
+          "merge_win_rate": 1.0,
+          "mae": 0.004231079669887697
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.73016786201508,
+          "accuracy_pct": 38.39,
+          "seconds": 0.1393272,
+          "second_wins": 7,
+          "merge_win_rate": 1.0,
+          "mae": 0.004034005947774659
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.9195145941568508,
+          "accuracy_pct": 33.87,
+          "seconds": 0.1121602,
+          "second_wins": 282,
+          "merge_win_rate": 0.884375,
+          "mae": 0.06469157814632548
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.9587344025700844,
+          "accuracy_pct": 32.22,
+          "seconds": 0.1622563,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "Transformer",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9086069533812957,
+          "accuracy_pct": 33.9,
+          "seconds": 0.2024928,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.9316272864015562,
+          "accuracy_pct": 35.56,
+          "seconds": 0.2378546,
+          "second_wins": 170,
+          "merge_win_rate": 0.9875,
+          "mae": 0.002929766361929732
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.6899708899991328,
+          "accuracy_pct": 42.15,
+          "seconds": 0.21328350000000001,
+          "second_wins": 14,
+          "merge_win_rate": 1.0,
+          "mae": 0.006802158523664168
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.677821584240775,
+          "accuracy_pct": 42.71,
+          "seconds": 0.2283836,
+          "second_wins": 11,
+          "merge_win_rate": 0.99375,
+          "mae": 0.006187499016637316
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.8888031198446327,
+          "accuracy_pct": 33.65,
+          "seconds": 0.20410409999999998,
+          "second_wins": 254,
+          "merge_win_rate": 0.91875,
+          "mae": 0.07112295547787484
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.8956359503918392,
+          "accuracy_pct": 33.85,
+          "seconds": 0.2648396,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "Mamba",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.92795008077653,
+          "accuracy_pct": 34.19,
+          "seconds": 0.173164,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.913325932218473,
+          "accuracy_pct": 32.83,
+          "seconds": 0.2093959,
+          "second_wins": 225,
+          "merge_win_rate": 0.99375,
+          "mae": 0.005381255923703738
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.775842738335618,
+          "accuracy_pct": 38.18,
+          "seconds": 0.18585400000000002,
+          "second_wins": 22,
+          "merge_win_rate": 1.0,
+          "mae": 0.011068458018241531
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.820774679931199,
+          "accuracy_pct": 36.489999999999995,
+          "seconds": 0.1949928,
+          "second_wins": 20,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.011068468705235004
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.9033394504906582,
+          "accuracy_pct": 33.28,
+          "seconds": 0.1743784,
+          "second_wins": 205,
+          "merge_win_rate": 0.9515625,
+          "mae": 0.08327419185131157
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.9463988050377865,
+          "accuracy_pct": 32.19,
+          "seconds": 0.2269168,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "Mamba2",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9758022855442186,
+          "accuracy_pct": 31.43,
+          "seconds": 0.1657012,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.9416124181567345,
+          "accuracy_pct": 32.760000000000005,
+          "seconds": 0.2038125,
+          "second_wins": 234,
+          "merge_win_rate": 0.984375,
+          "mae": 0.008533506452988372
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7742639162463987,
+          "accuracy_pct": 38.510000000000005,
+          "seconds": 0.1787868,
+          "second_wins": 43,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.014917025718635216
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.9042266581550495,
+          "accuracy_pct": 34.21,
+          "seconds": 0.1879989,
+          "second_wins": 27,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.01439609419895779
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.0944884626563547,
+          "accuracy_pct": 26.48,
+          "seconds": 0.1677358,
+          "second_wins": 245,
+          "merge_win_rate": 0.9296875,
+          "mae": 0.09566732405983484
+        },
+        "original": {
+          "n": 10,
+          "ce": 2.0380640495043094,
+          "accuracy_pct": 29.52,
+          "seconds": 0.21886199999999997,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "Mamba3",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9562947879484096,
+          "accuracy_pct": 31.8,
+          "seconds": 0.1663802,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.9948389568605773,
+          "accuracy_pct": 30.35,
+          "seconds": 0.2049226,
+          "second_wins": 213,
+          "merge_win_rate": 0.9859375,
+          "mae": 0.006885608275542303
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.8879924537062867,
+          "accuracy_pct": 37.43,
+          "seconds": 0.1791849,
+          "second_wins": 38,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.01601573110753777
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.866146631642875,
+          "accuracy_pct": 36.75,
+          "seconds": 0.1913572,
+          "second_wins": 21,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.014144683819441136
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.0186584492420354,
+          "accuracy_pct": 31.03,
+          "seconds": 0.1666126,
+          "second_wins": 204,
+          "merge_win_rate": 0.9390625,
+          "mae": 0.09860912970328684
+        },
+        "original": {
+          "n": 10,
+          "ce": 2.079147624147546,
+          "accuracy_pct": 26.5,
+          "seconds": 0.219502,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 0,
+      "model": "Mamba3-MIMO",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.9356049440600576,
+          "accuracy_pct": 33.12,
+          "seconds": 0.1993108,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.8914305601106414,
+          "accuracy_pct": 33.78,
+          "seconds": 0.23838620000000002,
+          "second_wins": 231,
+          "merge_win_rate": 0.9921875,
+          "mae": 0.006507122781145951
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.7950097536156044,
+          "accuracy_pct": 37.4,
+          "seconds": 0.2123408,
+          "second_wins": 36,
+          "merge_win_rate": 0.996875,
+          "mae": 0.014590953611666072
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.8051723196369154,
+          "accuracy_pct": 38.19,
+          "seconds": 0.22036350000000002,
+          "second_wins": 25,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.01393543315100389
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.9795015753920993,
+          "accuracy_pct": 30.51,
+          "seconds": 0.20070519999999997,
+          "second_wins": 212,
+          "merge_win_rate": 0.9546875,
+          "mae": 0.08842441451319141
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.9139371567589152,
+          "accuracy_pct": 33.989999999999995,
+          "seconds": 0.2599189,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": null,
+      "arms": {
+        "pair": {
+          "n": 100,
+          "ce": 2.113419841345359,
+          "accuracy_pct": 27.526,
+          "seconds": 0.13453495000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 100,
+          "ce": 2.130820939261074,
+          "accuracy_pct": 26.44,
+          "seconds": 0.16972073999999998,
+          "second_wins": 1647,
+          "merge_win_rate": 0.9575,
+          "mae": 0.0031823594682107398
+        },
+        "ray": {
+          "n": 100,
+          "ce": 2.0378828720638027,
+          "accuracy_pct": 32.262,
+          "seconds": 0.14534339,
+          "second_wins": 941,
+          "merge_win_rate": 0.9803125,
+          "mae": 0.01160558438826975
+        },
+        "ray_trace": {
+          "n": 100,
+          "ce": 2.035329904593458,
+          "accuracy_pct": 32.554,
+          "seconds": 0.15687192,
+          "second_wins": 833,
+          "merge_win_rate": 0.97890625,
+          "mae": 0.010932732588926455
+        },
+        "ray_add": {
+          "n": 100,
+          "ce": 2.0839699595561156,
+          "accuracy_pct": 30.029,
+          "seconds": 0.13452616,
+          "second_wins": 2125,
+          "merge_win_rate": 0.92484375,
+          "mae": 0.033706686537950455
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "Linear",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.12039556057973,
+          "accuracy_pct": 34.08,
+          "seconds": 0.028771,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1502930260398836,
+          "accuracy_pct": 28.610000000000003,
+          "seconds": 0.061996300000000004,
+          "second_wins": 0,
+          "merge_win_rate": 0.996875,
+          "mae": 1.4561268857349318e-15
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.0360991512851427,
+          "accuracy_pct": 41.65,
+          "seconds": 0.0381197,
+          "second_wins": 0,
+          "merge_win_rate": 1.0,
+          "mae": 2.3474278076918154e-15
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.0360991512851427,
+          "accuracy_pct": 41.65,
+          "seconds": 0.041600000000000005,
+          "second_wins": 0,
+          "merge_win_rate": 1.0,
+          "mae": 1.9604110002013895e-15
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.0366079310570933,
+          "accuracy_pct": 41.519999999999996,
+          "seconds": 0.0289931,
+          "second_wins": 8,
+          "merge_win_rate": 1.0,
+          "mae": 0.0009687112223466694
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "CNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.2050026675387944,
+          "accuracy_pct": 24.869999999999997,
+          "seconds": 0.09738630000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.2203748088234745,
+          "accuracy_pct": 26.52,
+          "seconds": 0.1304203,
+          "second_wins": 94,
+          "merge_win_rate": 0.9890625,
+          "mae": 0.0002970522170336668
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.151719310942636,
+          "accuracy_pct": 32.62,
+          "seconds": 0.1074738,
+          "second_wins": 29,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.0011058633094090746
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.1501347500692436,
+          "accuracy_pct": 32.2,
+          "seconds": 0.118696,
+          "second_wins": 20,
+          "merge_win_rate": 0.996875,
+          "mae": 0.0010637315598640597
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.1488281786466095,
+          "accuracy_pct": 33.19,
+          "seconds": 0.0980971,
+          "second_wins": 43,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.0019095947948107174
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "RNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.062824920113047,
+          "accuracy_pct": 29.02,
+          "seconds": 0.08389569999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1202882574885216,
+          "accuracy_pct": 27.75,
+          "seconds": 0.1198698,
+          "second_wins": 171,
+          "merge_win_rate": 0.9640625,
+          "mae": 0.0019881538818333254
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.9707007675791783,
+          "accuracy_pct": 36.6,
+          "seconds": 0.0955293,
+          "second_wins": 87,
+          "merge_win_rate": 0.9859375,
+          "mae": 0.009522300091045549
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.9741789185406442,
+          "accuracy_pct": 34.3,
+          "seconds": 0.1119842,
+          "second_wins": 79,
+          "merge_win_rate": 0.9921875,
+          "mae": 0.009537622668853532
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.017140252316848,
+          "accuracy_pct": 32.36,
+          "seconds": 0.0858747,
+          "second_wins": 254,
+          "merge_win_rate": 0.934375,
+          "mae": 0.032032903774689134
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "GRU",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.0770826760959964,
+          "accuracy_pct": 29.79,
+          "seconds": 0.10376460000000001,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.0643019030207226,
+          "accuracy_pct": 29.99,
+          "seconds": 0.1351731,
+          "second_wins": 190,
+          "merge_win_rate": 0.9703125,
+          "mae": 0.0019167165230866146
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.9761220076276769,
+          "accuracy_pct": 33.019999999999996,
+          "seconds": 0.11634370000000001,
+          "second_wins": 90,
+          "merge_win_rate": 0.975,
+          "mae": 0.009582987725896611
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.9958908522507322,
+          "accuracy_pct": 33.19,
+          "seconds": 0.1279751,
+          "second_wins": 79,
+          "merge_win_rate": 0.984375,
+          "mae": 0.009108481238738659
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.067212670319703,
+          "accuracy_pct": 29.830000000000002,
+          "seconds": 0.1015763,
+          "second_wins": 285,
+          "merge_win_rate": 0.9,
+          "mae": 0.035281562471982685
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "LSTM",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.0908087986923816,
+          "accuracy_pct": 26.22,
+          "seconds": 0.11293009999999999,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1247040760460636,
+          "accuracy_pct": 24.6,
+          "seconds": 0.1490049,
+          "second_wins": 150,
+          "merge_win_rate": 0.953125,
+          "mae": 0.00158514781011437
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.0130005510050104,
+          "accuracy_pct": 30.910000000000004,
+          "seconds": 0.12292240000000001,
+          "second_wins": 97,
+          "merge_win_rate": 0.9828125,
+          "mae": 0.00993295086650861
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.9895326808454932,
+          "accuracy_pct": 32.89,
+          "seconds": 0.13925959999999998,
+          "second_wins": 74,
+          "merge_win_rate": 0.975,
+          "mae": 0.008592994561235743
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.0814583282481496,
+          "accuracy_pct": 28.380000000000003,
+          "seconds": 0.1137948,
+          "second_wins": 259,
+          "merge_win_rate": 0.9,
+          "mae": 0.03367815207133876
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "Transformer",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.110415577418048,
+          "accuracy_pct": 25.919999999999998,
+          "seconds": 0.20386359999999998,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.111984748059635,
+          "accuracy_pct": 25.669999999999998,
+          "seconds": 0.2388919,
+          "second_wins": 187,
+          "merge_win_rate": 0.94375,
+          "mae": 0.0034199420137808133
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.0367249759425508,
+          "accuracy_pct": 29.619999999999997,
+          "seconds": 0.21458080000000002,
+          "second_wins": 153,
+          "merge_win_rate": 0.9578125,
+          "mae": 0.01647405427296644
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.049729557106919,
+          "accuracy_pct": 32.2,
+          "seconds": 0.2296555,
+          "second_wins": 148,
+          "merge_win_rate": 0.95625,
+          "mae": 0.015850825529664006
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.1243493962906443,
+          "accuracy_pct": 25.41,
+          "seconds": 0.20385409999999998,
+          "second_wins": 328,
+          "merge_win_rate": 0.8609375,
+          "mae": 0.06270918969492084
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "Mamba",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.096893580012363,
+          "accuracy_pct": 29.55,
+          "seconds": 0.1738843,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.11153501482526,
+          "accuracy_pct": 27.3,
+          "seconds": 0.21062949999999997,
+          "second_wins": 192,
+          "merge_win_rate": 0.9640625,
+          "mae": 0.003735931787315159
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.9910559762961442,
+          "accuracy_pct": 34.089999999999996,
+          "seconds": 0.1849663,
+          "second_wins": 100,
+          "merge_win_rate": 0.9828125,
+          "mae": 0.012635650307812473
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.0234019630679723,
+          "accuracy_pct": 30.23,
+          "seconds": 0.1956754,
+          "second_wins": 88,
+          "merge_win_rate": 0.9828125,
+          "mae": 0.01165491999025747
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.0468878336954783,
+          "accuracy_pct": 30.130000000000003,
+          "seconds": 0.17499130000000002,
+          "second_wins": 231,
+          "merge_win_rate": 0.9296875,
+          "mae": 0.037780435494128815
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "Mamba2",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.090726965038344,
+          "accuracy_pct": 26.8,
+          "seconds": 0.1679234,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.0933690563173113,
+          "accuracy_pct": 27.02,
+          "seconds": 0.2046131,
+          "second_wins": 214,
+          "merge_win_rate": 0.909375,
+          "mae": 0.007225569049414843
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.050502812663817,
+          "accuracy_pct": 27.810000000000002,
+          "seconds": 0.1789348,
+          "second_wins": 149,
+          "merge_win_rate": 0.9578125,
+          "mae": 0.02281731115449839
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.004734158432695,
+          "accuracy_pct": 32.519999999999996,
+          "seconds": 0.18971359999999998,
+          "second_wins": 143,
+          "merge_win_rate": 0.9640625,
+          "mae": 0.023332444830736994
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.11434543627452,
+          "accuracy_pct": 25.68,
+          "seconds": 0.166967,
+          "second_wins": 259,
+          "merge_win_rate": 0.8796875,
+          "mae": 0.056956859002741035
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "Mamba3",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.112580695970217,
+          "accuracy_pct": 27.52,
+          "seconds": 0.1681127,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1708089545006684,
+          "accuracy_pct": 21.080000000000002,
+          "seconds": 0.20494759999999998,
+          "second_wins": 238,
+          "merge_win_rate": 0.9375,
+          "mae": 0.007468282929615551
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.072181606169001,
+          "accuracy_pct": 29.580000000000002,
+          "seconds": 0.1792815,
+          "second_wins": 127,
+          "merge_win_rate": 0.9796875,
+          "mae": 0.019756425498292377
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.065793203809898,
+          "accuracy_pct": 29.28,
+          "seconds": 0.1877343,
+          "second_wins": 113,
+          "merge_win_rate": 0.978125,
+          "mae": 0.016782995867102378
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.089910816326088,
+          "accuracy_pct": 28.060000000000002,
+          "seconds": 0.1673761,
+          "second_wins": 224,
+          "merge_win_rate": 0.9125,
+          "mae": 0.03810805940814828
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 3,
+      "model": "Mamba3-MIMO",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.1674669719946666,
+          "accuracy_pct": 21.490000000000002,
+          "seconds": 0.2048178,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1405495474892016,
+          "accuracy_pct": 25.860000000000003,
+          "seconds": 0.2416609,
+          "second_wins": 211,
+          "merge_win_rate": 0.946875,
+          "mae": 0.004186798469911596
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.0807215611268712,
+          "accuracy_pct": 26.72,
+          "seconds": 0.21528160000000002,
+          "second_wins": 109,
+          "merge_win_rate": 0.9828125,
+          "mae": 0.014228300656265621
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.063803810525835,
+          "accuracy_pct": 27.080000000000002,
+          "seconds": 0.2264255,
+          "second_wins": 89,
+          "merge_win_rate": 0.959375,
+          "mae": 0.013403309642809749
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.1129587523860227,
+          "accuracy_pct": 25.73,
+          "seconds": 0.20373709999999998,
+          "second_wins": 234,
+          "merge_win_rate": 0.9328125,
+          "mae": 0.03764139744439758
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": null,
+      "arms": {
+        "pair": {
+          "n": 100,
+          "ce": 2.154476870223149,
+          "accuracy_pct": 23.364,
+          "seconds": 0.13481165,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 100,
+          "ce": 2.1688764484665013,
+          "accuracy_pct": 22.188000000000002,
+          "seconds": 0.16953502,
+          "second_wins": 1178,
+          "merge_win_rate": 0.78171875,
+          "mae": 0.00943411340488956
+        },
+        "ray": {
+          "n": 100,
+          "ce": 2.1038498229238622,
+          "accuracy_pct": 26.410999999999998,
+          "seconds": 0.14575556,
+          "second_wins": 1305,
+          "merge_win_rate": 0.93296875,
+          "mae": 0.01901725582269188
+        },
+        "ray_trace": {
+          "n": 100,
+          "ce": 2.1052994926503406,
+          "accuracy_pct": 26.287,
+          "seconds": 0.15649505,
+          "second_wins": 1182,
+          "merge_win_rate": 0.93640625,
+          "mae": 0.017951750049306166
+        },
+        "ray_add": {
+          "n": 100,
+          "ce": 2.153222189387131,
+          "accuracy_pct": 22.855999999999998,
+          "seconds": 0.13506869,
+          "second_wins": 3102,
+          "merge_win_rate": 0.81390625,
+          "mae": 0.08980906635246744
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "Linear",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.072112018502181,
+          "accuracy_pct": 31.96,
+          "seconds": 0.028158899999999997,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1283894570484927,
+          "accuracy_pct": 27.68,
+          "seconds": 0.0617031,
+          "second_wins": 0,
+          "merge_win_rate": 0.875,
+          "mae": 8.640657633840477e-16
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.064997182888949,
+          "accuracy_pct": 33.15,
+          "seconds": 0.038727,
+          "second_wins": 0,
+          "merge_win_rate": 0.99375,
+          "mae": 1.5543122344752192e-15
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.064997182888949,
+          "accuracy_pct": 33.15,
+          "seconds": 0.0408833,
+          "second_wins": 0,
+          "merge_win_rate": 0.99375,
+          "mae": 1.330532906074211e-15
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.1050783270252955,
+          "accuracy_pct": 29.05,
+          "seconds": 0.029395900000000003,
+          "second_wins": 39,
+          "merge_win_rate": 0.99375,
+          "mae": 0.0036561146283099937
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "CNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.1615101808844015,
+          "accuracy_pct": 28.27,
+          "seconds": 0.0980385,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.199366449071575,
+          "accuracy_pct": 21.27,
+          "seconds": 0.1305734,
+          "second_wins": 41,
+          "merge_win_rate": 0.8515625,
+          "mae": 0.0005754094518288712
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.1483379861605387,
+          "accuracy_pct": 27.75,
+          "seconds": 0.1079826,
+          "second_wins": 63,
+          "merge_win_rate": 0.9875,
+          "mae": 0.0027424269820561717
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.1505521069266917,
+          "accuracy_pct": 28.02,
+          "seconds": 0.118021,
+          "second_wins": 63,
+          "merge_win_rate": 0.984375,
+          "mae": 0.0025121034995314174
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.197460891080601,
+          "accuracy_pct": 21.06,
+          "seconds": 0.0981592,
+          "second_wins": 221,
+          "merge_win_rate": 0.96875,
+          "mae": 0.008875081870696971
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "RNN",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.0537920172866526,
+          "accuracy_pct": 25.79,
+          "seconds": 0.0857242,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.119449570477136,
+          "accuracy_pct": 23.990000000000002,
+          "seconds": 0.11800619999999999,
+          "second_wins": 115,
+          "merge_win_rate": 0.8109375,
+          "mae": 0.005994054026521393
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.018125687222534,
+          "accuracy_pct": 28.71,
+          "seconds": 0.0952785,
+          "second_wins": 120,
+          "merge_win_rate": 0.9671875,
+          "mae": 0.013260690047396046
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.0113082578611636,
+          "accuracy_pct": 29.139999999999997,
+          "seconds": 0.1106981,
+          "second_wins": 102,
+          "merge_win_rate": 0.9671875,
+          "mae": 0.01251979727465971
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.0730291772358203,
+          "accuracy_pct": 26.68,
+          "seconds": 0.0850023,
+          "second_wins": 333,
+          "merge_win_rate": 0.8328125,
+          "mae": 0.07302293570318136
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "GRU",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.1420675892794074,
+          "accuracy_pct": 23.18,
+          "seconds": 0.0992297,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1352513164215057,
+          "accuracy_pct": 22.919999999999998,
+          "seconds": 0.1345469,
+          "second_wins": 125,
+          "merge_win_rate": 0.771875,
+          "mae": 0.004238919369944153
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.0306211458511134,
+          "accuracy_pct": 28.96,
+          "seconds": 0.1119027,
+          "second_wins": 105,
+          "merge_win_rate": 0.9625,
+          "mae": 0.01049050453685319
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.038368463383094,
+          "accuracy_pct": 27.330000000000002,
+          "seconds": 0.1250106,
+          "second_wins": 97,
+          "merge_win_rate": 0.953125,
+          "mae": 0.009721922124787952
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.114275111916027,
+          "accuracy_pct": 24.21,
+          "seconds": 0.1022035,
+          "second_wins": 391,
+          "merge_win_rate": 0.821875,
+          "mae": 0.07607790867894115
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "LSTM",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.1131888472516462,
+          "accuracy_pct": 24.919999999999998,
+          "seconds": 0.114173,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1401785953871646,
+          "accuracy_pct": 23.57,
+          "seconds": 0.14780310000000002,
+          "second_wins": 127,
+          "merge_win_rate": 0.76875,
+          "mae": 0.004902946524816148
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.0931998324122323,
+          "accuracy_pct": 26.22,
+          "seconds": 0.12325,
+          "second_wins": 108,
+          "merge_win_rate": 0.95,
+          "mae": 0.009629034330361982
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.0520264336885754,
+          "accuracy_pct": 28.560000000000002,
+          "seconds": 0.1400909,
+          "second_wins": 94,
+          "merge_win_rate": 0.9546875,
+          "mae": 0.009903179833083631
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.119584532899105,
+          "accuracy_pct": 24.33,
+          "seconds": 0.1132331,
+          "second_wins": 354,
+          "merge_win_rate": 0.790625,
+          "mae": 0.07229127964790015
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "Transformer",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.1606909930986515,
+          "accuracy_pct": 22.29,
+          "seconds": 0.2051894,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.150489087858913,
+          "accuracy_pct": 22.78,
+          "seconds": 0.2396594,
+          "second_wins": 130,
+          "merge_win_rate": 0.69375,
+          "mae": 0.008825202269298994
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.103298357963547,
+          "accuracy_pct": 26.18,
+          "seconds": 0.2153089,
+          "second_wins": 203,
+          "merge_win_rate": 0.9203125,
+          "mae": 0.01857374639808434
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.0851747237226936,
+          "accuracy_pct": 27.24,
+          "seconds": 0.2298398,
+          "second_wins": 177,
+          "merge_win_rate": 0.9046875,
+          "mae": 0.01838370112865054
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.168488430842951,
+          "accuracy_pct": 19.9,
+          "seconds": 0.20403929999999998,
+          "second_wins": 351,
+          "merge_win_rate": 0.6515625,
+          "mae": 0.12825165237635788
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "Mamba",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.19046834734516,
+          "accuracy_pct": 20.45,
+          "seconds": 0.174989,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.221692555376603,
+          "accuracy_pct": 20.14,
+          "seconds": 0.2098946,
+          "second_wins": 151,
+          "merge_win_rate": 0.7390625,
+          "mae": 0.014815269342066107
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.1723807132776805,
+          "accuracy_pct": 20.86,
+          "seconds": 0.18690120000000002,
+          "second_wins": 173,
+          "merge_win_rate": 0.8984375,
+          "mae": 0.02942193431796067
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.1501072332696354,
+          "accuracy_pct": 23.9,
+          "seconds": 0.19434610000000002,
+          "second_wins": 167,
+          "merge_win_rate": 0.9046875,
+          "mae": 0.03012222818714334
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.194836135115064,
+          "accuracy_pct": 21.47,
+          "seconds": 0.176255,
+          "second_wins": 351,
+          "merge_win_rate": 0.76875,
+          "mae": 0.1298031909763272
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "Mamba2",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.2173871886766614,
+          "accuracy_pct": 19.16,
+          "seconds": 0.1713096,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.231314794707403,
+          "accuracy_pct": 19.54,
+          "seconds": 0.2055773,
+          "second_wins": 164,
+          "merge_win_rate": 0.7453125,
+          "mae": 0.01904218294111651
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.156678855802892,
+          "accuracy_pct": 23.59,
+          "seconds": 0.18202210000000002,
+          "second_wins": 162,
+          "merge_win_rate": 0.89375,
+          "mae": 0.03129633477206579
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.1926732514093463,
+          "accuracy_pct": 21.69,
+          "seconds": 0.1903395,
+          "second_wins": 147,
+          "merge_win_rate": 0.88125,
+          "mae": 0.030883284486038498
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.1782496494266916,
+          "accuracy_pct": 22.18,
+          "seconds": 0.1705244,
+          "second_wins": 347,
+          "merge_win_rate": 0.7265625,
+          "mae": 0.15903172018503942
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "Mamba3",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.212797544666373,
+          "accuracy_pct": 19.669999999999998,
+          "seconds": 0.1685706,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.1827000500819915,
+          "accuracy_pct": 19.330000000000002,
+          "seconds": 0.20592939999999998,
+          "second_wins": 177,
+          "merge_win_rate": 0.7921875,
+          "mae": 0.01851592111588605
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.1345632455315027,
+          "accuracy_pct": 23.19,
+          "seconds": 0.1805235,
+          "second_wins": 162,
+          "merge_win_rate": 0.8953125,
+          "mae": 0.032772637269925756
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.158098188033816,
+          "accuracy_pct": 22.39,
+          "seconds": 0.19022160000000002,
+          "second_wins": 153,
+          "merge_win_rate": 0.9265625,
+          "mae": 0.029942665933020324
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.2275799707210675,
+          "accuracy_pct": 16.85,
+          "seconds": 0.16819250000000002,
+          "second_wins": 333,
+          "merge_win_rate": 0.78125,
+          "mae": 0.12365103524675651
+        }
+      }
+    },
+    {
+      "task": "mnist",
+      "levels": 1,
+      "model": "Mamba3-MIMO",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 2.2207539752403562,
+          "accuracy_pct": 17.95,
+          "seconds": 0.2027336,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 2.17993260823423,
+          "accuracy_pct": 20.66,
+          "seconds": 0.24165679999999998,
+          "second_wins": 148,
+          "merge_win_rate": 0.76875,
+          "mae": 0.017431229007416518
+        },
+        "ray": {
+          "n": 10,
+          "ce": 2.1162952221276354,
+          "accuracy_pct": 25.5,
+          "seconds": 0.21565910000000002,
+          "second_wins": 209,
+          "merge_win_rate": 0.8609375,
+          "mae": 0.04198524957221329
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 2.149689085319443,
+          "accuracy_pct": 21.45,
+          "seconds": 0.22549960000000002,
+          "second_wins": 182,
+          "merge_win_rate": 0.89375,
+          "mae": 0.035528618026144924
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 2.1536396676086844,
+          "accuracy_pct": 22.830000000000002,
+          "seconds": 0.20368170000000002,
+          "second_wins": 382,
+          "merge_win_rate": 0.803125,
+          "mae": 0.12342974421116362
+        }
+      }
+    },
+    {
+      "task": "marked",
+      "levels": 0,
+      "model": null,
+      "arms": {
+        "pair": {
+          "n": 40,
+          "ce": 1.208875867154977,
+          "accuracy_pct": 43.7125,
+          "seconds": 0.181968725,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 40,
+          "ce": 1.1182226054334492,
+          "accuracy_pct": 50.37,
+          "seconds": 0.20055885,
+          "second_wins": 617,
+          "merge_win_rate": 0.893359375,
+          "mae": 0.002917786644970827
+        },
+        "ray": {
+          "n": 40,
+          "ce": 1.073712831459932,
+          "accuracy_pct": 51.8325,
+          "seconds": 0.18891995,
+          "second_wins": 355,
+          "merge_win_rate": 0.84921875,
+          "mae": 0.027237754623259502
+        },
+        "ray_trace": {
+          "n": 40,
+          "ce": 1.0614699725035475,
+          "accuracy_pct": 53.8275,
+          "seconds": 0.204834125,
+          "second_wins": 328,
+          "merge_win_rate": 0.844921875,
+          "mae": 0.03405887643659415
+        },
+        "ray_add": {
+          "n": 40,
+          "ce": 1.218709613881837,
+          "accuracy_pct": 41.75,
+          "seconds": 0.182364575,
+          "second_wins": 979,
+          "merge_win_rate": 0.6234375,
+          "mae": 0.10760785479571067
+        },
+        "original": {
+          "n": 40,
+          "ce": 1.257671693986303,
+          "accuracy_pct": 39.69,
+          "seconds": 0.22134505,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "marked",
+      "levels": 0,
+      "model": "GRU",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.381121794236214,
+          "accuracy_pct": 28.05,
+          "seconds": 0.1103283,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.3803091007363868,
+          "accuracy_pct": 27.23,
+          "seconds": 0.131183,
+          "second_wins": 136,
+          "merge_win_rate": 1.0,
+          "mae": 0.0002091543566323812
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.233968287529119,
+          "accuracy_pct": 39.31,
+          "seconds": 0.1183238,
+          "second_wins": 25,
+          "merge_win_rate": 0.9953125,
+          "mae": 0.002030867391327027
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.2400814583856765,
+          "accuracy_pct": 39.8,
+          "seconds": 0.139205,
+          "second_wins": 19,
+          "merge_win_rate": 0.9984375,
+          "mae": 0.0019003497990621044
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.3298654191066122,
+          "accuracy_pct": 32.18,
+          "seconds": 0.1117059,
+          "second_wins": 331,
+          "merge_win_rate": 0.8171875,
+          "mae": 0.011915463523919154
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.3837664390258553,
+          "accuracy_pct": 27.74,
+          "seconds": 0.14418340000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "marked",
+      "levels": 0,
+      "model": "Transformer",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.290608286867111,
+          "accuracy_pct": 42.5,
+          "seconds": 0.23841640000000003,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 0.9816298701428078,
+          "accuracy_pct": 72.5,
+          "seconds": 0.2551153,
+          "second_wins": 136,
+          "merge_win_rate": 0.8015625,
+          "mae": 0.005719558991644757
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.098400087176237,
+          "accuracy_pct": 60.0,
+          "seconds": 0.2437062,
+          "second_wins": 85,
+          "merge_win_rate": 0.6609375,
+          "mae": 0.026344725530603998
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.0487495902653576,
+          "accuracy_pct": 65.0,
+          "seconds": 0.26520069999999996,
+          "second_wins": 79,
+          "merge_win_rate": 0.66875,
+          "mae": 0.037030213553747096
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.3695721248891974,
+          "accuracy_pct": 35.0,
+          "seconds": 0.2375721,
+          "second_wins": 142,
+          "merge_win_rate": 0.271875,
+          "mae": 0.016271156557241102
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.3261061993745493,
+          "accuracy_pct": 37.5,
+          "seconds": 0.2897868,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "marked",
+      "levels": 0,
+      "model": "Mamba2",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 1.3970288859035516,
+          "accuracy_pct": 25.59,
+          "seconds": 0.19416280000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 1.393664183942072,
+          "accuracy_pct": 24.97,
+          "seconds": 0.21574179999999998,
+          "second_wins": 200,
+          "merge_win_rate": 0.9921875,
+          "mae": 0.0017032230835959485
+        },
+        "ray": {
+          "n": 10,
+          "ce": 1.3909909236426434,
+          "accuracy_pct": 25.240000000000002,
+          "seconds": 0.2016233,
+          "second_wins": 21,
+          "merge_win_rate": 1.0,
+          "mae": 0.002325114663693248
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 1.394192761747708,
+          "accuracy_pct": 26.32,
+          "seconds": 0.2125151,
+          "second_wins": 14,
+          "merge_win_rate": 0.9953125,
+          "mae": 0.0021002384363970356
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 1.4002630795263944,
+          "accuracy_pct": 25.15,
+          "seconds": 0.1951505,
+          "second_wins": 224,
+          "merge_win_rate": 0.9046875,
+          "mae": 0.020994023868714837
+        },
+        "original": {
+          "n": 10,
+          "ce": 1.3969516745980086,
+          "accuracy_pct": 24.96,
+          "seconds": 0.23273660000000002,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    },
+    {
+      "task": "marked",
+      "levels": 0,
+      "model": "Mamba3",
+      "arms": {
+        "pair": {
+          "n": 10,
+          "ce": 0.7667445016130321,
+          "accuracy_pct": 78.71000000000001,
+          "seconds": 0.1849674,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        },
+        "output": {
+          "n": 10,
+          "ce": 0.7172872669125301,
+          "accuracy_pct": 76.78,
+          "seconds": 0.2001953,
+          "second_wins": 145,
+          "merge_win_rate": 0.7796875,
+          "mae": 0.004039210148010222
+        },
+        "ray": {
+          "n": 10,
+          "ce": 0.5714920274917294,
+          "accuracy_pct": 82.78,
+          "seconds": 0.19202650000000002,
+          "second_wins": 224,
+          "merge_win_rate": 0.740625,
+          "mae": 0.07825031090741374
+        },
+        "ray_trace": {
+          "n": 10,
+          "ce": 0.5628560796154477,
+          "accuracy_pct": 84.19,
+          "seconds": 0.20241569999999998,
+          "second_wins": 216,
+          "merge_win_rate": 0.7171875,
+          "mae": 0.09520470395717036
+        },
+        "ray_add": {
+          "n": 10,
+          "ce": 0.7751378320051435,
+          "accuracy_pct": 74.67,
+          "seconds": 0.1850298,
+          "second_wins": 282,
+          "merge_win_rate": 0.5,
+          "mae": 0.3812507752329675
+        },
+        "original": {
+          "n": 10,
+          "ce": 0.9238624629467992,
+          "accuracy_pct": 68.56,
+          "seconds": 0.2186734,
+          "second_wins": 0,
+          "merge_win_rate": 0.0,
+          "mae": null
+        }
+      }
+    }
+  ]
+}

@@ -86,6 +86,9 @@ class BehaviorES:
     records hidden features or states for the second composite proposal.
     The "additive" and "pair" controls need only the scalar loss.
 
+    With one_sided=True use twice as many disjoint supports and estimate
+    missing responses by extrapolation, keeping the same evaluation count.
+
     Setting levels=1 projects parameters onto a per-tensor ternary grid at
     construction. Larger levels use integer codes from -levels to levels.
     levels=0 leaves weights continuous. Supply an eval-mode, side-effect-free
@@ -94,7 +97,16 @@ class BehaviorES:
 
     @torch.no_grad()
     def __init__(
-        self, params, *, rule="ce", blocks=6, edits=1, radius=0.08, levels=0, seed=0
+        self,
+        params,
+        *,
+        rule="ce",
+        blocks=6,
+        edits=1,
+        radius=0.08,
+        levels=0,
+        seed=0,
+        one_sided=False,
     ):
         from ._native import behavior_grid
 
@@ -110,6 +122,9 @@ class BehaviorES:
             raise TypeError("expected nonempty CPU float32 or float64 parameters")
         if rule not in ("ce", "mse", "additive", "pair"):
             raise ValueError("unknown behavior rule")
+        if rule == "pair" and one_sided:
+            raise ValueError("pair baseline uses two-sided mutations")
+        self.one_sided = one_sided
         if not isinstance(blocks, int) or not 2 <= blocks <= 8:
             raise ValueError("use 2 to 8 disjoint blocks")
         if not isinstance(levels, int) or not 0 <= levels <= 32767:
@@ -119,7 +134,7 @@ class BehaviorES:
         if (
             not isinstance(edits, int)
             or edits <= 0
-            or edits * (1 if rule == "pair" else blocks)
+            or edits * (1 if rule == "pair" else (2 if one_sided else 1) * blocks)
             > sum(p.numel() for p in self.params)
         ):
             raise ValueError("too many or too few edits for disjoint supports")
@@ -186,7 +201,8 @@ class BehaviorES:
         def batch(parent, k, offset=0):
             # One independent stream for each mutation batch, deterministic on retry.
             seed = (self.seed + 0x9E3779B97F4A7C15 * (self._round + offset)) % (1 << 64)
-            return MutationBatch(
+            make = MutationBatch.rays if self.one_sided else MutationBatch
+            return make(
                 parent, self._scales, self.levels, k, self.edits, self.radius, seed
             )
 
