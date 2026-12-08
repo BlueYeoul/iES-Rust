@@ -1,0 +1,7 @@
+# One-sided response follow-up
+
+The first output method beat the additive control on average but did not establish an advantage over cached paired updates on MNIST. This follow-up was designed after seeing those results. Keep the original study. Use new seeds 7201…7210, the same data splits and settings, so the model seeds are fresh but the validation examples are reused.
+
+Measure twelve independent, disjoint moves instead of six pairs. For real and interior integer weights, infer the reverse response. At an integer bound, probe one step inward and infer a second step inward. Keep an incompatible mixed block one-sided. Evaluate two distinct composites from a small coordinate search. Include a search limited to combinations of measured moves to hedge against inaccurate extrapolation. For linear responses the extrapolated scores obey the same identity as the first experiment. The coordinate search need not find the global optimum.
+
+Use 15 actual forwards per round. Compare the one-sided output method to cached pair updates and the original six-block response method for the two primary MNIST CE contrasts. Keep one-sided loss addition, a trace-based second choice, and original continuous ES as secondary checks. Use the original aggregation, bootstrap, sign flips and Holm correction. Report model and domain regressions and the marked-symbol panel separately. Measure wall time. A win at fixed model calls is not sufficient evidence of a speedup.
