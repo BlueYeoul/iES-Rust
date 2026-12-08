@@ -151,7 +151,14 @@ print(opt.last)
   - `marked`에서 학습-검증 중복은 5.6%뿐이며, 비노출 시퀀스(`L=9 Unseen`) 정확도는 `lhl_es` **79.1%**(GRU 89.0%, Transformer 92.5%, Mamba-3 96.4%), 학습 시 못 본 2배·4배 길이 외삽(`L=17`, `L=33`)에서도 `frozen_lh`(26.4% / 25.7%, 우연 수준) 대비 `lhl_es` **50.5% / 38.5%**(GRU 58.7% / 40.1%, Transformer 55.0% / 45.0%)로 실제 규칙 학습을 확인했다.
 - **결정적 재현**: 보정 1,224회 + 본 검증 720회 전체 1,944회를 `runs/es-push-replay`에 재실행해 실행 시간을 제외한 모든 해시·수치 완전 일치를 검증했다. [검증기](experiments/verify_es_push.py)
 
-## 6. 저장 위치와 재현
+## 6. 트렁크 지배 구간 스케일링 (`d=8..128`, `L=1..8`, `N=1,280..5,120`)
+
+소형 모델의 헤드 비중(46%~100%) 한계를 검증하기 위해, 최종 선형 헤드 비중이 **1.4%~4.5%(트렁크 95.5%~98.6%)**에 불과한 14×14 MNIST · Fashion-MNIST `ResMLP`를 [Rust 스케일링 커널](crates/core/src/scaling.rs)로 구현하고 폭·깊이·계산·데이터 4개 축(28개 조건, 보정 1,456회 + 본 검증 840회)을 검증했다. 상세 결과는 [SCALING.ko.md](SCALING.ko.md)와 [scaling.svg](results/scaling.svg)에 기록했다.
+
+- **순수 0차 `block_lhl`**은 28개 조건 평균에서 동결 트렁크 대조군(`frozen_lh`)을 **−0.0775 CE**(`5/5` 시드) 앞섰으나 고차원에서는 역전파와의 격차가 남았다.
+- **역전파 0회 · 층간 가중치 전달 0회 `dfa_es`**와 국소 헤드 정렬 **`align_es`**는 깊이 $L$과 무관한 $O(1)$ 순전파 비용으로 폭(`d=128`, 9.3만 파라미터)·깊이(`L=8`)·계산(`3,840` 순전파)·데이터(`N=5,120`, 4.7만 파라미터) 전 축에서 종단간 역전파(`AdamW`)와 대등하거나 앞섰다(28개 조건 전체 `dfa_es − adamw_match = +0.0062` CE, `align_es − adamw_match = −0.0203` CE; `N=5,120` MNIST 92.1~92.3% vs 92.1%, Fashion-MNIST 78.4~78.9% vs 79.1%).
+
+## 7. 저장 위치와 재현
 
 작업 저장소는 `iES-Rust`([BlueYeoul/iES-Rust](https://github.com/BlueYeoul/iES-Rust))다. 역전파 주 비교와 순전파 전용 ES 심화(`BB-ES` · `LHL-ES`)의 상세 수식·24개 조건 전체 표·과적합/OOD 분석은 [별도 기술 문서](BACKPROP_AND_ES.ko.md)에 정리했다. 현재 실행 중인 학습은 없다.
 
@@ -162,6 +169,7 @@ uv run --locked --extra nn pytest -q
 uv run --locked --extra nn python experiments/verify_behavior.py
 uv run --locked --extra nn python experiments/verify_backprop.py
 uv run --locked --extra nn python experiments/verify_es_push.py
+uv run --locked --extra nn python experiments/verify_scaling.py
 ```
 
 ES 내부 실험 전체 재실행은 [실험 실행기](experiments/behavior.py)에 서로 다른 출력 디렉터리를 넘겨 기본 모드, `--followup`, `--transfer` 순서로 수행한다. 디렉터리 이름을 각각 `initial`, `followup`, `transfer`로 두면 [검증기](experiments/verify_behavior.py)에 `--replay`로 상위 디렉터리를 지정할 수 있다. 기존 로컬 재실행 위치는 `runs/replay.2fAoup`다. 중간 오류가 발생한 `runs/behavior-v3`는 집계에 사용하지 않았다.

@@ -117,6 +117,29 @@ def es_push_train(
     trunk_radius: float,
     seed: int,
 ) -> tuple[bytes, int, int]: ...
+def scaling_forward(
+    in_dim: int,
+    d: int,
+    depth: int,
+    classes: int,
+    weights: bytes,
+    x: bytes,
+) -> bytes: ...
+def scaling_train(
+    in_dim: int,
+    d: int,
+    depth: int,
+    classes: int,
+    mode: str,
+    weights: bytes,
+    x: bytes,
+    labels: list[int],
+    batch_size: int,
+    budget_fwds: int,
+    lr: float,
+    rho: float = 0.08,
+    seed: int = 0,
+) -> tuple[bytes, float, int]: ...
 def behavior_grid(
     weights: bytes, sizes: list[int], levels: int
 ) -> tuple[bytes, bytes]: ...

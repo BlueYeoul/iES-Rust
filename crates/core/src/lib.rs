@@ -7,6 +7,7 @@ pub mod es_push;
 mod kernels;
 pub mod mqar;
 pub mod nn;
+pub mod scaling;
 pub mod search;
 pub mod ternary;
 pub mod vision;

@@ -4,6 +4,7 @@ mod es_push;
 use ies_core::{mqar, search, ternary, vision};
 mod nn;
 mod numeric;
+mod scaling;
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyBytes};
 
 fn error(message: &'static str) -> PyErr {
@@ -165,6 +166,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     behavior::register(m)?;
     es_push::register(m)?;
     nn::register(m)?;
+    scaling::register(m)?;
     m.add_class::<Images>()?;
     m.add_class::<Search>()?;
     m.add_class::<Mqar>()?;

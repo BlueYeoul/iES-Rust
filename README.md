@@ -5,7 +5,7 @@ the CPU kernels, model state, proposals and readout fitting. Python schedules
 runs, defines custom scalar objectives and compares paired seeds. The Rust core
 uses `libm` for the Gaussian error function in GELU.
 
-[출력 변화 기반 변이 재조합 연구](note.md) · [역전파 비교 및 순전파 ES 심화](BACKPROP_AND_ES.ko.md) · [Rust algorithm](crates/core/src/behavior.rs) · [Torch optimizer](python/ies_rust/optim.py)
+[출력 변화 기반 변이 재조합 연구](note.md) · [역전파 비교 및 순전파 ES 심화](BACKPROP_AND_ES.ko.md) · [트렁크 지배 스케일링 연구](SCALING.ko.md) · [Rust algorithm](crates/core/src/behavior.rs) · [Torch optimizer](python/ies_rust/optim.py)
 
 [신경망 모듈과 수치 검증](NN.ko.md) · [Mamba reference results](results/mamba_parity.json) · [Initialization diagnostic](results/nn_retention.json)
 
@@ -173,6 +173,32 @@ implemented two Rust forward-only optimizers in [es_push.rs](crates/core/src/es_
 [Forward-only ES results](results/es_push.json) · [Calibration grid](results/es_push_calibration.json) ·
 run `uv run --locked --extra nn python experiments/verify_es_push.py` to verify
 all 1,944 calibration and main runs and the figure.
+
+### Scaling into the trunk-dominant regime (up to 93K params, 8 blocks, 98.6% trunk)
+
+Following [the frozen scaling plan](experiments/scaling-plan.md), we tested
+four scaling axes—width (`d=8..128`, up to 93,322 params), depth (`L=1..8`
+residual blocks), compute (`384..3,840` forward equivalents), and dataset size
+(`N=1,280 → 5,120`)—on 14×14 MNIST and Fashion-MNIST `ResMLP` models where the
+final linear head is only 1.4%–4.5% of weights, using pure safe Rust kernels in
+[scaling.rs](crates/core/src/scaling.rs).
+
+- Pure zero-order `block_lhl` (μP activation-normalized input-aligned rank-1
+  perturbations + partial forwards) beat the `frozen_lh` control across all 28
+  cells (`−0.0775` CE, 5/5 seeds) but retained a gap to backprop at high width.
+- Forward-only `dfa_es` (fixed random local feedback + verified single-stage
+  1D convex Newton ES, zero backprop, zero inter-layer weight transport, `O(1)`
+  depth-invariant cost) and `align_es` matched or beat end-to-end `AdamW`
+  across all four axes (`dfa_es − adamw_match = +0.0062` CE, `align_es −
+  adamw_match = −0.0203` CE across all 28 cells; at `N=5,120` on 47K-param
+  `d=64, L=4`, MNIST `92.1%–92.3%` vs `92.1%` and Fashion-MNIST `78.4%–78.9%`
+  vs `79.1%`).
+
+![Scaling curves across width, depth, compute, and data](results/scaling.svg)
+
+[Scaling report (Korean)](SCALING.ko.md) · [Scaling results](results/scaling.json) ·
+run `uv run --locked --extra nn python experiments/verify_scaling.py` to verify
+all 2,296 calibration and main runs and the figure.
 
 ## Continuous search and mixed precision
 
