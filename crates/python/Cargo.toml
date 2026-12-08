@@ -13,4 +13,5 @@ doctest = false
 
 [dependencies]
 ies-core = { path = "../core" }
+ies-metal = { path = "../metal" }
 pyo3 = { version = "0.30", features = ["abi3-py312"] }

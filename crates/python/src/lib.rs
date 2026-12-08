@@ -2,6 +2,7 @@ mod backprop;
 mod behavior;
 mod es_push;
 use ies_core::{mqar, search, ternary, vision};
+mod metal_es;
 mod nn;
 mod numeric;
 mod scaling;
@@ -167,6 +168,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     es_push::register(m)?;
     nn::register(m)?;
     scaling::register(m)?;
+    metal_es::register(m)?;
     m.add_class::<Images>()?;
     m.add_class::<Search>()?;
     m.add_class::<Mqar>()?;

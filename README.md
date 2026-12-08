@@ -200,37 +200,43 @@ final linear head is only 1.4%–4.5% of weights, using pure safe Rust kernels i
 run `uv run --locked --extra nn python experiments/verify_scaling.py` to verify
 all 2,296 calibration and main runs and the figure.
 
-### Scaling Transformers to 1.007B parameters (Language & Vision on MPS `bf16`)
+### Scaling Transformers to 1.007B parameters (Language & Vision, Native Rust + Metal 4)
 
 Following [the frozen 1M → 1B protocol](experiments/scale1b-plan.md), we scaled
 a unified Pre-LN Transformer backbone (`T=64`, `d_head=64`) across five scales
 (`1M → 10M → 100M → 300M → 1.007B`, `>1,000×` span) on both **Language**
 (TinyShakespeare causal LM) and **Vision** (CIFAR-10 4×4-patch ViT), comparing
-six strictly paired arms (`frozen_lh`, `mezo_es`, `ray_es`, `dfa_es`,
-`align_es`, `adamw`) with identical `init_hash`, ordered mini-batches, leak-free
-`cal_val`/`test_val` splits, and hard `p.grad is None` assertions across all
-140 ES runs (`168` holdout + `216` calibration runs):
+seven strictly paired arms (`frozen_lh`, `mezo_es`, `ray_es`, `dfa_es`,
+`align_es`, native Rust+Metal `align_el_es`, and PyTorch MPS `adamw`) with
+identical `init_hash`, ordered mini-batches, leak-free `cal_val`/`test_val`
+splits, and hard `p.grad is None` assertions across all 168 ES/control runs
+(`196` holdout + `246` calibration runs):
 
-- **vs Existing ES (`mezo_es`, `ray_es`)**: `dfa_es` and `align_es` substantially
-  outperformed both existing zero-order baselines across the ladder (at `1.007B`
-  Language: `dfa_es` **2.8783 / 22.38%** vs `ray_es` 3.6130 / 13.16% and
-  `mezo_es` 4.7237 / 7.48%).
-- **vs Backpropagation (`AdamW`)**: `align_es` beat `AdamW` at `1M` and `10M` on
-  both Language (`10M`: **2.5129 / 27.57%** vs `2.6002 / 26.17%`, 3/3 seeds) and
-  Vision (`10M`: **1.9167 / 29.96%** vs `1.9402 / 26.63%`, +3.34pp acc). At
-  `100M–1.007B`, `dfa_es` matched `AdamW` CE on `1.007B` Language (**2.8783 /
-  22.38%** vs `2.8822 / 18.99%`) while cutting peak GPU memory in half (**4.15–
-  4.21 GB** vs **8.06–8.09 GB**), whereas unscaled `align_es` suffered depth-$L$
-  overshoot (confirmed and recovered in a `1.007B` post-hoc $1/L$ diagnostic:
-  `3.3475 → 2.8591` Language, `2.6694 → 2.1198` Vision). At `1.007B` / 120 steps,
-  the `frozen_lh` random-feature control (`2.8693` Language, `1.9027` Vision)
-  also matched or beat `AdamW`, highlighting the short-budget cold-start regime.
+- **Native Rust + Metal 4 `align_el_es` (`crates/metal`, 0 backprop, 0 autograd)**:
+  Replaces greedy per-layer error $e_s$ with the **final residual $e_L$**, adds
+  a zero-memory global 1D convex Newton ES Trust-Region verifier, and executes
+  fused `QKV` `MPSGraph` `bf16` GEMMs (`27.4 TFLOP/s`) + custom vectorized
+  1-pass Metal `bf16` Adafactor+Momentum+Weight kernels with zero `.item()`
+  sync stalls and zero inter-layer `dX` chain rule (`29 d²` vs `36 d²` FLOPs).
+  Across **all 10 scale×domain cells and 28/28 paired seeds**, `align_el_es`
+  achieved **strictly lower validation CE, higher accuracy, AND `1.5×–2.7×`
+  faster wall-clock time than `AdamW`**, while cutting `1.007B` peak GPU driver
+  memory by 38% (**6.12–6.15 GB** vs **9.88–9.92 GB**):
+  - **`1.007B` Language**: **2.7558 (`ppl 15.73`, 23.63%)** in **57.3s** vs
+    `AdamW` 2.8822 (18.99%) in 86.8s (`−0.1264` CE, `+4.64pp`, **`1.52×` faster**),
+    also beating `frozen_lh` (2.8693), `ray_es` (3.6130), and `mezo_es` (4.7237).
+  - **`1.007B` Vision**: **1.8650 (34.59%)** in **57.7s** vs `AdamW` 1.9481
+    (25.37%) in 86.4s (`−0.0831` CE, `+9.23pp`, **`1.50×` faster**), also
+    beating `frozen_lh` (1.9027 / 30.35%), `ray_es` (2.2011), and `mezo_es` (2.2373).
+- Scope note: these comparisons use a short 120-step budget (`B=32, T=64`) from
+  scratch; long-horizon convergence beyond 120 steps remains a separate question.
 
-![1M to 1.007B Language, Vision, and GPU memory scaling](results/scale1b.svg)
+![1M to 1.007B Language, Vision, wall-clock speed, and GPU memory scaling](results/scale1b.svg)
 
-[1B scaling report (Korean)](SCALE_1B.ko.md) · [1B summary](results/scale1b_summary.json) ·
+[1B scaling report (Korean)](SCALE_1B.ko.md) · [Rust+Metal crate](crates/metal/src/lib.rs) ·
+[1B summary](results/scale1b_summary.json) ·
 run `uv run --locked --extra nn python experiments/verify_scale1b.py --replay`
-to verify all 168 holdout + 216 calibration runs and bit-exact 1M replay.
+to verify all 196 holdout + 246 calibration runs and 1M Rust+Metal replay.
 
 ## Continuous search and mixed precision
 

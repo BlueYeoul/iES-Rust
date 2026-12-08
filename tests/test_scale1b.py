@@ -91,3 +91,44 @@ def test_paired_init_hash_and_all_six_methods_zero_grad() -> None:
             else:
                 assert rec["backprop_steps"] == 4
         assert len(hashes) == 1, f"All 6 methods must share identical init_hash, got {hashes}"
+
+
+def test_rust_metal_engine_parity_and_training() -> None:
+    from ies_rust import MetalTransformerES
+
+    if not MetalTransformerES.is_available() or not torch.backends.mps.is_available():
+        return
+    import numpy as np
+    import scale1b_el as s1el
+
+    dev = torch.device("mps")
+    dt = torch.bfloat16
+    for domain, num_classes in (("language", 16), ("vision", 10)):
+        m, _, _ = s1b.init_model_paired(domain, 64, 2, 2, num_classes, 17, dev, dt, seq_len=16)
+        with torch.no_grad():
+            torch.manual_seed(3)
+            m.head.weight.copy_(torch.randn_like(m.head.weight) * 0.05)
+            m.head.bias.copy_(torch.randn_like(m.head.bias) * 0.05)
+        if domain == "language":
+            x = torch.randint(0, num_classes, (4, 16), device=dev)
+            y = torch.randint(0, num_classes, (4, 16), device=dev)
+            xb = x.cpu().to(torch.int32).numpy().tobytes()
+        else:
+            x = torch.randn(4, 16, s1b.PATCH_DIM, device=dev, dtype=dt)
+            y = torch.randint(0, num_classes, (4,), device=dev)
+            xb = s1el.tensor_to_bf16_bytes(x)
+        yb = y.cpu().to(torch.int32).numpy().tobytes()
+
+        with torch.no_grad():
+            ref = m(x).float().cpu().reshape(-1).numpy()
+        eng = MetalTransformerES(domain == "language", 4, 16, 64, 2, 2, num_classes, s1b.PATCH_DIM)
+        s1el.load_into_metal(eng, m)
+        got = np.array(eng.forward_eval(xb), dtype=np.float32)
+        assert float(np.abs(ref - got).mean()) < 0.02
+
+        st = eng.train_epoch([xb] * 6, [yb] * 6, 0.03, 0.01, 0.01, 4, 0.02)
+        assert st["backprop_steps"] == 0
+        assert math.isfinite(st["last_loss"])
+        s1el.copy_back_from_metal(eng, m)
+        assert all(p.grad is None for p in m.parameters())
+

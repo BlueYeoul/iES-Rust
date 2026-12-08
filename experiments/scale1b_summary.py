@@ -1,4 +1,6 @@
-"""Aggregate and analyze the 1M -> 1.007B Language & Vision ES vs Backprop holdout sweep."""
+"""Aggregate and analyze the 1M -> 1.007B Language & Vision ES vs Backprop holdout sweep,
+combining the 6-arm PyTorch MPS baseline (168 runs) and the strictly paired Rust+Metal `align_el_es` arm (28 runs).
+"""
 
 from __future__ import annotations
 
@@ -11,7 +13,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = REPO_ROOT / "results"
 SCALES_ORDER = ("1M", "10M", "100M", "300M", "1B")
-METHODS_ORDER = ("frozen_lh", "mezo_es", "ray_es", "dfa_es", "align_es", "adamw")
+METHODS_ORDER = ("frozen_lh", "mezo_es", "ray_es", "dfa_es", "align_es", "align_el_es", "adamw")
 DOMAINS_ORDER = ("language", "vision")
 
 
@@ -21,9 +23,15 @@ def _mean_std(vals: list[float]) -> tuple[float, float]:
     return m, s
 
 
-def build_summary(json_path: Path = RESULTS_DIR / "scale1b.json") -> dict[str, Any]:
+def build_summary(
+    json_path: Path = RESULTS_DIR / "scale1b.json",
+    el_path: Path = RESULTS_DIR / "scale1b_el.json",
+) -> dict[str, Any]:
     data = json.loads(json_path.read_text(encoding="utf-8"))
-    records: list[dict[str, Any]] = data["records"]
+    records: list[dict[str, Any]] = list(data["records"])
+    if el_path.exists():
+        el_data = json.loads(el_path.read_text(encoding="utf-8"))
+        records.extend(el_data["records"])
 
     by_cell: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     by_seed_cell: dict[tuple[str, str, int], dict[str, dict[str, Any]]] = defaultdict(dict)
@@ -48,6 +56,7 @@ def build_summary(json_path: Path = RESULTS_DIR / "scale1b.json") -> dict[str, A
                 tr_m, _ = _mean_std([r["train_ce"] for r in rs])
                 gap_m, gap_s = _mean_std([r["gen_gap"] for r in rs])
                 sec_m, _ = _mean_std([r["wall_sec"] for r in rs])
+                ms_m, _ = _mean_std([r["ms_per_step"] for r in rs])
                 alloc_m, _ = _mean_std([r["peak_alloc_gb"] for r in rs])
                 drv_m, _ = _mean_std([r["peak_driver_gb"] for r in rs])
                 fwd_m, _ = _mean_std([r["forward_equivs"] for r in rs])
@@ -67,6 +76,7 @@ def build_summary(json_path: Path = RESULTS_DIR / "scale1b.json") -> dict[str, A
                     "gen_gap_mean": round(gap_m, 4),
                     "gen_gap_std": round(gap_s, 4),
                     "wall_sec_mean": round(sec_m, 2),
+                    "ms_per_step_mean": round(ms_m, 2),
                     "peak_alloc_gb": round(alloc_m, 3),
                     "peak_driver_gb": round(drv_m, 3),
                     "forward_equivs_mean": round(fwd_m, 1),
@@ -74,21 +84,19 @@ def build_summary(json_path: Path = RESULTS_DIR / "scale1b.json") -> dict[str, A
                     "hparams": rs[0]["hparams"],
                 }
 
-            # Paired comparisons on exact same (domain, scale, seed)
             seeds = sorted(seed for (d, s, seed) in by_seed_cell if d == domain and s == scale)
             comparisons: dict[str, Any] = {}
             pairs = [
+                ("el_vs_adamw", "align_el_es", "adamw"),
+                ("el_vs_frozen", "align_el_es", "frozen_lh"),
+                ("el_vs_align", "align_el_es", "align_es"),
+                ("el_vs_ray", "align_el_es", "ray_es"),
+                ("el_vs_mezo", "align_el_es", "mezo_es"),
                 ("align_vs_adamw", "align_es", "adamw"),
                 ("dfa_vs_adamw", "dfa_es", "adamw"),
-                ("align_vs_frozen", "align_es", "frozen_lh"),
-                ("dfa_vs_frozen", "dfa_es", "frozen_lh"),
-                ("align_vs_mezo", "align_es", "mezo_es"),
-                ("align_vs_ray", "align_es", "ray_es"),
-                ("dfa_vs_mezo", "dfa_es", "mezo_es"),
-                ("dfa_vs_ray", "dfa_es", "ray_es"),
             ]
             for label, a_m, b_m in pairs:
-                d_ce, d_acc, wins_ce, wins_acc = [], [], 0, 0
+                d_ce, d_acc, speedups, wins_ce, wins_acc = [], [], [], 0, 0
                 for seed in seeds:
                     cell = by_seed_cell[(domain, scale, seed)]
                     if a_m in cell and b_m in cell:
@@ -96,6 +104,7 @@ def build_summary(json_path: Path = RESULTS_DIR / "scale1b.json") -> dict[str, A
                         dacc = (cell[a_m]["val_acc"] - cell[b_m]["val_acc"]) * 100.0
                         d_ce.append(dce)
                         d_acc.append(dacc)
+                        speedups.append(cell[b_m]["wall_sec"] / max(1e-6, cell[a_m]["wall_sec"]))
                         if dce < 0.0:
                             wins_ce += 1
                         if dacc > 0.0:
@@ -107,6 +116,7 @@ def build_summary(json_path: Path = RESULTS_DIR / "scale1b.json") -> dict[str, A
                         "delta_acc_mean": round(statistics.fmean(d_acc), 2),
                         "ce_wins": f"{wins_ce}/{len(d_ce)}",
                         "acc_wins": f"{wins_acc}/{len(d_ce)}",
+                        "speedup_ratio": round(statistics.fmean(speedups), 2),
                     }
             paired[domain][scale] = comparisons
 
@@ -118,7 +128,7 @@ def build_summary(json_path: Path = RESULTS_DIR / "scale1b.json") -> dict[str, A
 
 
 def print_report(summary: dict[str, Any]) -> None:
-    print(f"=== 1M -> 1.007B Scaling Summary ({summary['total_runs']} holdout runs) ===")
+    print(f"=== 1M -> 1.007B Scaling Summary ({summary['total_runs']} paired holdout runs across 7 arms) ===")
     for domain in DOMAINS_ORDER:
         print(f"\n==================== {domain.upper()} ====================")
         for scale in SCALES_ORDER:
@@ -128,7 +138,7 @@ def print_report(summary: dict[str, Any]) -> None:
             params = next(iter(cell.values()))["params"]
             print(f"\n[{domain} | {scale} | {params/1e6:.2f}M params]")
             print(
-                f"{'method':10s} {'n':>2s} {'val_ce':>14s} {'val_acc%':>12s} {'gen_gap':>9s} "
+                f"{'method':12s} {'n':>2s} {'val_ce':>14s} {'val_acc%':>12s} {'gen_gap':>9s} "
                 f"{'sec':>7s} {'allocGB':>8s} {'drvGB':>7s} {'fwds':>7s}"
             )
             for method in METHODS_ORDER:
@@ -136,7 +146,7 @@ def print_report(summary: dict[str, Any]) -> None:
                     continue
                 c = cell[method]
                 print(
-                    f"{method:10s} {c['n_seeds']:2d} "
+                    f"{method:12s} {c['n_seeds']:2d} "
                     f"{c['val_ce_mean']:6.4f}±{c['val_ce_std']:<6.4f} "
                     f"{c['val_acc_mean']:5.2f}±{c['val_acc_std']:<5.2f} "
                     f"{c['gen_gap_mean']:+9.4f} "
@@ -144,12 +154,12 @@ def print_report(summary: dict[str, Any]) -> None:
                     f"{c['forward_equivs_mean']:7.1f}"
                 )
             p = summary["paired"][domain][scale]
-            for k in ("align_vs_adamw", "dfa_vs_adamw", "align_vs_frozen", "align_vs_ray", "align_vs_mezo"):
+            for k in ("el_vs_adamw", "el_vs_frozen", "el_vs_ray", "el_vs_mezo"):
                 if k in p:
                     v = p[k]
                     print(
-                        f"   paired {k:16s}: dCE={v['delta_ce_mean']:+.4f} (wins {v['ce_wins']}), "
-                        f"dAcc={v['delta_acc_mean']:+.2f}pp (wins {v['acc_wins']})"
+                        f"   paired {k:14s}: dCE={v['delta_ce_mean']:+.4f} (wins {v['ce_wins']}), "
+                        f"dAcc={v['delta_acc_mean']:+.2f}pp (wins {v['acc_wins']}), speedup={v['speedup_ratio']:.2f}x"
                     )
 
 

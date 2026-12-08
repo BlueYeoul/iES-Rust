@@ -16,10 +16,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ies-metal"
+version = "0.1.0"
+
+[[package]]
 name = "ies-python"
 version = "0.1.0"
 dependencies = [
  "ies-core",
+ "ies-metal",
  "pyo3",
 ]
 

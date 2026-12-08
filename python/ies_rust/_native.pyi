@@ -176,3 +176,60 @@ class MutationBatch:
         rule: str,
         classes: int,
     ) -> list[tuple[bytes, int, float, float, int]]: ...
+
+class MetalTransformerES:
+    """Native Rust + Apple Metal 4 / MPSGraph bfloat16 forward-only Transformer ES engine."""
+    @staticmethod
+    def is_available() -> bool: ...
+    def __init__(
+        self,
+        is_lang: bool,
+        b: int,
+        t: int,
+        d: int,
+        l: int,
+        nh: int,
+        c: int,
+        patch_dim: int = 48,
+    ) -> None: ...
+    def set_global_weights(
+        self,
+        in_proj: bytes,
+        pos: bytes,
+        ln_f_w: bytes,
+        ln_f_b: bytes,
+        head_w: bytes,
+        head_b: bytes,
+    ) -> None: ...
+    def get_global_weights(
+        self,
+    ) -> tuple[bytes, bytes, bytes, bytes, bytes, bytes]: ...
+    def set_block_weights(
+        self,
+        s: int,
+        ln1_w: bytes,
+        ln1_b: bytes,
+        wq: bytes,
+        wk: bytes,
+        wv: bytes,
+        wo: bytes,
+        ln2_w: bytes,
+        ln2_b: bytes,
+        wfc1: bytes,
+        wfc2: bytes,
+    ) -> None: ...
+    def get_block_weights(
+        self, s: int
+    ) -> tuple[bytes, bytes, bytes, bytes, bytes, bytes]: ...
+    def forward_eval(self, x_bytes: bytes) -> list[float]: ...
+    def train_epoch(
+        self,
+        x_batches: list[bytes],
+        y_batches: list[bytes],
+        lr_trunk: float,
+        lr_head: float,
+        wd: float = 0.01,
+        tr_every: int = 4,
+        tr_tol: float = 0.02,
+    ) -> dict[str, float | int]: ...
+    def memory_stats(self) -> dict[str, int]: ...

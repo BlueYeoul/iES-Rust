@@ -158,12 +158,14 @@ print(opt.last)
 - **순수 0차 `block_lhl`**은 28개 조건 평균에서 동결 트렁크 대조군(`frozen_lh`)을 **−0.0775 CE**(`5/5` 시드) 앞섰으나 고차원에서는 역전파와의 격차가 남았다.
 - **역전파 0회 · 층간 가중치 전달 0회 `dfa_es`**와 국소 헤드 정렬 **`align_es`**는 깊이 $L$과 무관한 $O(1)$ 순전파 비용으로 폭(`d=128`, 9.3만 파라미터)·깊이(`L=8`)·계산(`3,840` 순전파)·데이터(`N=5,120`, 4.7만 파라미터) 전 축에서 종단간 역전파(`AdamW`)와 대등하거나 앞섰다(28개 조건 전체 `dfa_es − adamw_match = +0.0062` CE, `align_es − adamw_match = −0.0203` CE; `N=5,120` MNIST 92.1~92.3% vs 92.1%, Fashion-MNIST 78.4~78.9% vs 79.1%).
 
-## 7. 1M → 1.007B Transformer 스케일링 (Language & Vision, MPS `bf16`)
+## 7. 1M → 1.007B Transformer 스케일링 (Language & Vision, 네이티브 Rust + Metal 4)
 
-단일 Pre-LN Transformer 백본(`T=64`, `d_head=64`)을 **1M → 10M → 100M → 300M → 1.007B (`>1,000×`)**까지 확장해 Language(TinyShakespeare 인과 LM)와 Vision(CIFAR-10 4×4 패치 ViT) 양쪽에서 6개 군(`frozen_lh`, `mezo_es`, `ray_es`, `dfa_es`, `align_es`, `adamw`)을 짝지어 검증했다(보정 216회 + 홀드아웃 168회 + 1B $1/L$ 사후 진단 4회). 상세 분석과 그래프는 [SCALE_1B.ko.md](SCALE_1B.ko.md)와 [scale1b.svg](results/scale1b.svg)에 기록했다.
+단일 Pre-LN Transformer 백본(`T=64`, `d_head=64`)을 **1M → 10M → 100M → 300M → 1.007B (`>1,000×`)**까지 확장해 Language(TinyShakespeare 인과 LM)와 Vision(CIFAR-10 4×4 패치 ViT) 양쪽에서 7개 군(`frozen_lh`, `mezo_es`, `ray_es`, `dfa_es`, `align_es`, 네이티브 Rust+Metal `align_el_es`, `adamw`)을 동일 `init_hash`·미니배치로 검증했다(보정 246회 + 홀드아웃 196회). 상세 분석과 6-패널 그래프는 [SCALE_1B.ko.md](SCALE_1B.ko.md)와 [scale1b.svg](results/scale1b.svg)에 기록했다.
 
-- **`1M ~ 10M`**: 역전파 0회 `align_es`가 Language(`10M`: 2.5129 / 27.57% vs `AdamW` 2.6002 / 26.17%)와 Vision(`10M`: 1.9167 / 29.96% vs `AdamW` 1.9402 / 26.63%) 모두에서 `AdamW`와 기존 ES를 앞섰다.
-- **`100M ~ 1.007B`**: `dfa_es`는 `1.007B` Language에서 **2.8783 / 22.38%**로 `AdamW`(2.8822 / 18.99%)와 CE 동급·정확도 우위 및 **절반 메모리(`4.21 GB` vs `8.06 GB`)**를 달성했고, 기존 ES(`ray_es 3.61`, `mezo_es 4.72`)를 압도했다. 원형 `align_es`는 $L=8\sim 20$에서 다층 오버슈트로 열화됐으나 $1/L$ 깊이 스케일링 사후 진단에서 즉시 회복(`3.3475 → 2.8591` Language, `2.6694 → 2.1198` Vision)됨을 확인했다. 단, 120스텝 `1B` 콜드스타트 구간에서는 `frozen_lh` 통제군도 `AdamW`와 동급 이상이므로 향후 최종 잔차 $e_L$ 및 고랭크 국소 목표 검증이 필요하다.
+- **네이티브 Rust + Metal 4 커널 엔진([crates/metal](crates/metal/src/lib.rs))**: 탐욕적 중간 오차 $e_s$를 **최종 잔차 $e_L$**로 교체하고, 제로-메모리 전역 1D 볼록 뉴턴 ES Trust-Region · 융합 `QKV` `MPSGraph` `bf16` GEMM(`27.4 TFLOP/s`) · 1-패스 벡터화 Metal `bf16` Adafactor+모멘텀+가중치 갱신 셰이더를 외부 크레이트 0개로 구현했다.
+- **전 구간(`1M ~ 1.007B`) 10/10 셀, 28/28 시드 완승**: `align_el_es`는 모든 스케일·도메인에서 `AdamW`보다 낮은 검증 CE, 높은 정확도, **`1.5×–2.7×` 빠른 벽시계 속도**를 동시에 달성했고 `1.007B` 피크 드라이버 GPU 메모리도 38% 절감했다(`6.12–6.15 GB` vs `9.88–9.92 GB`).
+  - **`1.007B` Language**: `2.7558 / 23.63%` (`57.3s`) vs `AdamW` `2.8822 / 18.99%` (`86.8s`, **`1.52×` 빠름**) · `frozen_lh` `2.8693` · `ray_es` `3.6130` · `mezo_es` `4.7237`.
+  - **`1.007B` Vision**: `1.8650 / 34.59%` (`57.7s`) vs `AdamW` `1.9481 / 25.37%` (`86.4s`, **`1.50×` 빠름**) · `frozen_lh` `1.9027 / 30.35%` · `ray_es` `2.2011` · `mezo_es` `2.2373`.
 
 ## 8. 저장 위치와 재현
 
