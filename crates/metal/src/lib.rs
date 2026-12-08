@@ -80,6 +80,18 @@ extern "C" {
         out_fwds: *mut f32,
     );
     fn ies_metal_memory_bytes(handle: *mut c_void, out_alloc: *mut u64, out_driver: *mut u64);
+    fn ies_metal_forward_features(
+        handle: *mut c_void,
+        x_ptr: *const c_void,
+        save_cache: c_int,
+        out_hf_bf16: *mut u16,
+    );
+    fn ies_metal_local_update_with_dh(
+        handle: *mut c_void,
+        dh_bf16: *const u16,
+        lr_trunk: f32,
+        wd: f32,
+    );
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -453,6 +465,43 @@ impl MetalTransformerES {
             alloc_bytes,
             driver_bytes,
         }
+    }
+
+    pub fn forward_features_vision(
+        &mut self,
+        patches_bf16: &[u16],
+        save_cache: bool,
+    ) -> Result<Vec<u16>, &'static str> {
+        if self.is_lang || patches_bf16.len() != self.b * self.t * self.patch_dim {
+            return Err("invalid vision input length for forward_features");
+        }
+        let mut out = vec![0u16; self.b * self.t * self.d];
+        #[cfg(target_os = "macos")]
+        unsafe {
+            ies_metal_forward_features(
+                self.handle,
+                patches_bf16.as_ptr().cast(),
+                c_int::from(save_cache),
+                out.as_mut_ptr(),
+            );
+        }
+        Ok(out)
+    }
+
+    pub fn local_update_with_dh(
+        &mut self,
+        dh_bf16: &[u16],
+        lr_trunk: f32,
+        wd: f32,
+    ) -> Result<(), &'static str> {
+        if dh_bf16.len() != self.b * self.t * self.d {
+            return Err("invalid dh_bf16 length");
+        }
+        #[cfg(target_os = "macos")]
+        unsafe {
+            ies_metal_local_update_with_dh(self.handle, dh_bf16.as_ptr(), lr_trunk, wd);
+        }
+        Ok(())
     }
 }
 

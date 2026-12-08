@@ -5,7 +5,7 @@ the CPU kernels, model state, proposals and readout fitting. Python schedules
 runs, defines custom scalar objectives and compares paired seeds. The Rust core
 uses `libm` for the Gaussian error function in GELU.
 
-[출력 변화 기반 변이 재조합 연구](note.md) · [역전파 비교 및 순전파 ES 심화](BACKPROP_AND_ES.ko.md) · [트렁크 지배 스케일링 연구](SCALING.ko.md) · [1M → 1.007B Language & Vision 스케일링](SCALE_1B.ko.md) · [Rust algorithm](crates/core/src/behavior.rs) · [Torch optimizer](python/ies_rust/optim.py)
+[출력 변화 기반 변이 재조합 연구](note.md) · [역전파 비교 및 순전파 ES 심화](BACKPROP_AND_ES.ko.md) · [트렁크 지배 스케일링 연구](SCALING.ko.md) · [1M → 1.007B Language & Vision 스케일링](SCALE_1B.ko.md) · [CIFAR-100 ViT 100-에폭 장기 지도학습](CIFAR100_VIT.ko.md) · [Rust algorithm](crates/core/src/behavior.rs) · [Torch optimizer](python/ies_rust/optim.py)
 
 [신경망 모듈과 수치 검증](NN.ko.md) · [Mamba reference results](results/mamba_parity.json) · [Initialization diagnostic](results/nn_retention.json)
 

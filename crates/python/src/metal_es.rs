@@ -196,8 +196,8 @@ impl MetalTransformerES {
     }
 
     /// Run a full multi-step cosine-scheduled training loop completely inside Rust+Metal (GIL released!).
-    #[pyo3(signature=(x_batches, y_batches, lr_trunk, lr_head, wd=0.01, tr_every=4, tr_tol=0.02))]
     #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature=(x_batches, y_batches, lr_trunk, lr_head, wd=0.01, tr_every=4, tr_tol=0.02, decay_cosine=true, step_offset=0))]
     fn train_epoch<'py>(
         &mut self,
         py: Python<'py>,
@@ -208,6 +208,8 @@ impl MetalTransformerES {
         wd: f32,
         tr_every: usize,
         tr_tol: f32,
+        decay_cosine: bool,
+        step_offset: usize,
     ) -> PyResult<Bound<'py, PyDict>> {
         if x_batches.len() != y_batches.len() || x_batches.is_empty() {
             return Err(PyValueError::new_err(
@@ -246,10 +248,14 @@ impl MetalTransformerES {
                 let mut force_next_check = false;
 
                 for step_0 in 0..n_steps {
-                    let step = (step_0 + 1) as u32;
-                    let prog = (step_0 as f64) / ((n_steps.saturating_sub(1)).max(1) as f64);
-                    let cos_f = 0.1 + 0.9 * 0.5 * (1.0 + (std::f64::consts::PI * prog).cos());
-                    let lr_cur = (lr_trunk as f64 * cos_f) as f32;
+                    let step = (step_offset + step_0 + 1) as u32;
+                    let lr_cur = if decay_cosine {
+                        let prog = (step_0 as f64) / ((n_steps.saturating_sub(1)).max(1) as f64);
+                        let cos_f = 0.1 + 0.9 * 0.5 * (1.0 + (std::f64::consts::PI * prog).cos());
+                        (lr_trunk as f64 * cos_f) as f32
+                    } else {
+                        lr_trunk
+                    };
                     let do_tr = step > 1
                         && tr_every > 0
                         && (step <= 3
@@ -328,6 +334,33 @@ impl MetalTransformerES {
         d.set_item("alloc_bytes", m.alloc_bytes)?;
         d.set_item("driver_bytes", m.driver_bytes)?;
         Ok(d)
+    }
+
+    #[pyo3(signature=(x_bytes, save_cache=true))]
+    fn forward_features<'py>(
+        &mut self,
+        py: Python<'py>,
+        x_bytes: &[u8],
+        save_cache: bool,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let patches = bytes_as_u16_slice(x_bytes)?;
+        let out = py
+            .detach(|| self.0.forward_features_vision(&patches, save_cache))
+            .map_err(metal_err)?;
+        Ok(u16_vec_to_bytes(py, &out))
+    }
+
+    #[pyo3(signature=(dh_bytes, lr_trunk, wd=0.01))]
+    fn local_update_with_dh(
+        &mut self,
+        py: Python<'_>,
+        dh_bytes: &[u8],
+        lr_trunk: f32,
+        wd: f32,
+    ) -> PyResult<()> {
+        let dh = bytes_as_u16_slice(dh_bytes)?;
+        py.detach(|| self.0.local_update_with_dh(&dh, lr_trunk, wd))
+            .map_err(metal_err)
     }
 }
 

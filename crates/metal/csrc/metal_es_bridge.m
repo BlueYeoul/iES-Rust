@@ -966,7 +966,7 @@ void ies_metal_train_step(void* handle, const void* x_ptr, const int32_t* y_ptr,
         float fwds = 1.0f;
 
         // CPU fp32 softmax + CE + e_flat + head_b AdamW (zero-copy Unified Memory, <0.3 ms!)
-        float gb[128];
+        float gb[256];
         float l0 = compute_softmax_ce_and_err(
             (const uint16_t*)e->logits_bf16.contents, e->head_b_f32, y_ptr,
             e->N_out, e->C, e->z0_f32,
@@ -1236,4 +1236,165 @@ void ies_metal_memory_bytes(void* handle, uint64_t* out_alloc, uint64_t* out_dri
     MetalEngine* e = (MetalEngine*)handle;
     *out_alloc = e->total_alloc_bytes;
     *out_driver = (uint64_t)[e->dev currentAllocatedSize];
+}
+
+// General-purpose SSL forward: returns post-LN_f token features [N_tok, d] in bf16 (and optionally caches activations).
+void ies_metal_forward_features(void* handle, const void* x_ptr, int save_cache, uint16_t* out_hf_bf16) {
+    @autoreleasepool {
+        MetalEngine* e = (MetalEngine*)handle;
+        size_t x_bytes = e->is_lang ? ((size_t)e->N_tok * 4) : ((size_t)e->N_tok * e->patch_dim * 2);
+        memcpy(e->x_in_buf.contents, x_ptr, x_bytes);
+        MPSCommandBuffer* mcb = [MPSCommandBuffer commandBufferFromCommandQueue:e->queue];
+        encode_forward(e, mcb, save_cache);
+        [mcb commit];
+        [mcb waitUntilCompleted];
+        id<MTLBuffer> ln_out = e->is_lang ? e->hf_pool : e->tmp_d;
+        memcpy(out_hf_bf16, ln_out.contents, (size_t)e->N_tok * e->d * 2);
+    }
+}
+
+// General-purpose SSL local update: takes ANY full-rank-d final residual dh_L [N_tok, d] (bf16)
+// and updates in_proj, pos, and all L blocks in ONE Metal command buffer using cached Pass-1 activations.
+void ies_metal_local_update_with_dh(void* handle, const uint16_t* dh_bf16, float lr_trunk, float wd) {
+    @autoreleasepool {
+        MetalEngine* e = (MetalEngine*)handle;
+        uint32_t nd = e->N_tok * e->d;
+        memcpy(e->dh_L.contents, dh_bf16, (size_t)nd * 2);
+
+        MPSCommandBuffer* cb2 = [MPSCommandBuffer commandBufferFromCommandQueue:e->queue];
+
+        // 1) Input projection + pos update
+        if (e->is_lang) {
+            uint32_t cd = e->C * e->d;
+            id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+            [enc setBuffer:e->g_emb_f32 offset:0 atIndex:0];
+            [enc setBytes:&cd length:4 atIndex:1];
+            dispatch_1d(enc, e->p_zero_f32, cd);
+
+            [enc setBuffer:e->x_in_buf offset:0 atIndex:0];
+            [enc setBuffer:e->dh_L offset:0 atIndex:1];
+            [enc setBuffer:e->g_emb_f32 offset:0 atIndex:2];
+            [enc setBytes:&e->N_tok length:4 atIndex:3];
+            [enc setBytes:&e->d length:4 atIndex:4];
+            dispatch_1d(enc, e->p_embed_grad, e->d);
+
+            [enc setBuffer:e->g_emb_f32 offset:0 atIndex:0];
+            [enc setBuffer:e->G_scratch offset:0 atIndex:1];
+            [enc setBytes:&cd length:4 atIndex:2];
+            dispatch_1d(enc, e->p_cast_f32_bf16, cd);
+            [enc endEncoding];
+            encode_opt_step(e, cb2, &e->in_proj, e->G_scratch, lr_trunk * 2.0f, 0.0f);
+        } else {
+            encode_gemm(cb2, &e->g_in_vis_dw, e->dh_L, e->x_in_buf, e->G_scratch);
+            encode_opt_step(e, cb2, &e->in_proj, e->G_scratch, lr_trunk * 2.0f, wd);
+        }
+        {
+            uint32_t td = e->T * e->d;
+            uint32_t one = 1;
+            float pos_coeff = lr_trunk * 0.5f * sqrtf((float)e->T);
+            id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+            [enc setBuffer:e->pos_norm2 offset:0 atIndex:0];
+            [enc setBytes:&one length:4 atIndex:1];
+            dispatch_1d(enc, e->p_zero_f32, 1);
+
+            [enc setBuffer:e->dh_L offset:0 atIndex:0];
+            [enc setBuffer:e->g_pos_f32 offset:0 atIndex:1];
+            [enc setBuffer:e->pos_norm2 offset:0 atIndex:2];
+            [enc setBytes:&e->B length:4 atIndex:3];
+            [enc setBytes:&e->T length:4 atIndex:4];
+            [enc setBytes:&e->d length:4 atIndex:5];
+            dispatch_1d(enc, e->p_pos_grad, td);
+
+            [enc setBuffer:e->pos offset:0 atIndex:0];
+            [enc setBuffer:e->g_pos_f32 offset:0 atIndex:1];
+            [enc setBuffer:e->pos_norm2 offset:0 atIndex:2];
+            [enc setBytes:&pos_coeff length:4 atIndex:3];
+            [enc setBytes:&td length:4 atIndex:4];
+            dispatch_1d(enc, e->p_pos_step, td);
+            [enc endEncoding];
+        }
+
+        // 2) All L blocks: ZERO inter-layer chain rule, 17 d^2 GEMMs/block + 1-pass Metal optimizer
+        uint32_t n4d = e->N_tok * 4 * e->d;
+        uint32_t n4d_q4 = (n4d + 3) / 4;
+        uint32_t soft_rows = e->B * e->nh * e->T;
+        uint32_t soft_tg = (e->T <= 64) ? 64 : 128;
+
+        for (uint32_t s = 0; s < e->L; ++s) {
+            BlockState* blk = &e->blocks[s];
+            encode_gemm(cb2, &e->g_fc2_dx, e->dh_L, blk->fc2.w, e->tmp_4d_a);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:blk->u_mlp offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_4d_a offset:0 atIndex:1];
+                [enc setBuffer:e->tmp_4d_b offset:0 atIndex:2];
+                [enc setBuffer:e->tmp_4d_a offset:0 atIndex:3];
+                [enc setBytes:&n4d length:4 atIndex:4];
+                dispatch_1d(enc, e->p_gelu_deriv, n4d_q4);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->g_fc2_dw, e->dh_L, e->tmp_4d_b, e->G_scratch);
+            encode_opt_step(e, cb2, &blk->fc2, e->G_scratch, lr_trunk, wd);
+
+            encode_gemm(cb2, &e->g_fc1_dw, e->tmp_4d_a, blk->x2, e->G_scratch);
+            encode_opt_step(e, cb2, &blk->fc1, e->G_scratch, lr_trunk, wd);
+
+            encode_gemm(cb2, &e->g_o_dx, e->dh_L, blk->o.w, e->tmp_d);
+            encode_gemm(cb2, &e->g_o_dw, e->dh_L, blk->ctx, e->G_scratch);
+            encode_opt_step(e, cb2, &blk->o, e->G_scratch, lr_trunk, wd);
+
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:blk->qkv_a offset:0 atIndex:0];
+                [enc setBuffer:e->q_h offset:0 atIndex:1];
+                [enc setBuffer:e->k_h offset:0 atIndex:2];
+                [enc setBuffer:e->v_h offset:0 atIndex:3];
+                [enc setBytes:&e->T length:4 atIndex:4];
+                [enc setBytes:&e->nh length:4 atIndex:5];
+                [enc setBytes:&e->dh length:4 atIndex:6];
+                [enc setBytes:&nd length:4 atIndex:7];
+                dispatch_1d(enc, e->p_split_qkv, nd);
+
+                [enc setBuffer:e->tmp_d offset:0 atIndex:0];
+                [enc setBuffer:e->dq_h offset:0 atIndex:1];
+                [enc setBytes:&e->T length:4 atIndex:2];
+                [enc setBytes:&e->nh length:4 atIndex:3];
+                [enc setBytes:&e->dh length:4 atIndex:4];
+                [enc setBytes:&nd length:4 atIndex:5];
+                dispatch_1d(enc, e->p_split_heads, nd);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->b_at_dctx, blk->attn, e->dq_h, e->dv_h);
+            encode_gemm(cb2, &e->b_dctx_vt, e->dq_h, e->v_h, e->scores_h);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:blk->attn offset:0 atIndex:0];
+                [enc setBuffer:e->scores_h offset:0 atIndex:1];
+                [enc setBuffer:e->ds_h offset:0 atIndex:2];
+                [enc setBytes:&e->T length:4 atIndex:3];
+                [enc setBytes:&e->inv_sqrt_dh length:4 atIndex:4];
+                dispatch_groups_1d(enc, e->p_attn_softmax_bwd, soft_rows, soft_tg);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->b_ds_k, e->ds_h, e->k_h, e->dq_h);
+            encode_gemm(cb2, &e->b_dst_q, e->ds_h, e->q_h, e->dk_h);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:e->dq_h offset:0 atIndex:0];
+                [enc setBuffer:e->dk_h offset:0 atIndex:1];
+                [enc setBuffer:e->dv_h offset:0 atIndex:2];
+                [enc setBuffer:e->tmp_3d offset:0 atIndex:3];
+                [enc setBytes:&e->T length:4 atIndex:4];
+                [enc setBytes:&e->nh length:4 atIndex:5];
+                [enc setBytes:&e->dh length:4 atIndex:6];
+                [enc setBytes:&nd length:4 atIndex:7];
+                dispatch_1d(enc, e->p_merge_dqkv, nd);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->g_qkv_dw, e->tmp_3d, blk->x1, e->G_scratch);
+            encode_opt_step(e, cb2, &blk->qkv, e->G_scratch, lr_trunk, wd);
+        }
+        [cb2 commit];
+        [cb2 waitUntilCompleted];
+    }
 }

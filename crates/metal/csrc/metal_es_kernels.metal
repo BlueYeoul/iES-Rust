@@ -486,7 +486,7 @@ kernel void adafactor_rowcol_tile_bf16(
         float g2 = 0.0f;
         if (row < M && col < N) {
             float g = float(G[base_r + col]);
-            g2 = g * g;
+            g2 = isfinite(g) ? min(g * g, 1e12f) : 0.0f;
         }
         rsum += g2;
         col_part[tid.y][local_c + k] = g2;
@@ -565,10 +565,13 @@ kernel void fused_adafactor_mom_weight_1pass_bf16(
             uint i = p / N;
             uint j = p % N;
             float denom = max(sqrt((r[i] * c[j]) * inv_rmean), 1e-8f);
-            float u = float(G[p]) / denom;
-            float m_new = 0.85f * float(M_buf[p]) + 0.15f * u;
+            float g = float(G[p]);
+            float u = isfinite(g) ? clamp(g / denom, -10.0f, 10.0f) : 0.0f;
+            float m_old = float(M_buf[p]);
+            float m_new = 0.85f * (isfinite(m_old) ? m_old : 0.0f) + 0.15f * u;
             M_buf[p] = bfloat(m_new);
-            W[p] = bfloat(float(W[p]) * wd_decay - sc * m_new);
+            float w_old = float(W[p]);
+            W[p] = bfloat((isfinite(w_old) ? w_old : 0.0f) * wd_decay - sc * m_new);
             m2 += m_new * m_new;
         }
     }

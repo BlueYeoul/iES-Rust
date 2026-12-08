@@ -167,19 +167,28 @@ print(opt.last)
   - **`1.007B` Language**: `2.7558 / 23.63%` (`57.3s`) vs `AdamW` `2.8822 / 18.99%` (`86.8s`, **`1.52×` 빠름**) · `frozen_lh` `2.8693` · `ray_es` `3.6130` · `mezo_es` `4.7237`.
   - **`1.007B` Vision**: `1.8650 / 34.59%` (`57.7s`) vs `AdamW` `1.9481 / 25.37%` (`86.4s`, **`1.50×` 빠름**) · `frozen_lh` `1.9027 / 30.35%` · `ray_es` `2.2011` · `mezo_es` `2.2373`.
 
-## 8. 저장 위치와 재현
+## 8. CIFAR-100 ViT-Tiny 장기 지도학습 검증 (100 에폭 · 39,000 스텝)
 
-작업 저장소는 `iES-Rust`([BlueYeoul/iES-Rust](https://github.com/BlueYeoul/iES-Rust))다. 역전파 주 비교와 순전파 전용 ES 심화(`BB-ES` · `LHL-ES`)의 상세 수식·24개 조건 전체 표·과적합/OOD 분석은 [별도 기술 문서](BACKPROP_AND_ES.ko.md), 트렁크 지배 스케일링은 [SCALING.ko.md](SCALING.ko.md), 1B Transformer 스케일링은 [SCALE_1B.ko.md](SCALE_1B.ko.md)에 정리했다.
+단기(1-에폭) `1M → 1.007B` 스케일링에서 `align_el_es`가 10/10 완승한 결과를 **장기 학습(100에폭, 39,000스텝)**과 **100-클래스 공식 CIFAR-100**에서 스트레스 테스트했다 (`ViT-Tiny d=256, L=6, 4.78M`, 2개 페어드 시드 `101, 202`, 동일 `init_hash`·증강·배치 순서). 상세 결과와 4-패널 진단은 [CIFAR100_VIT.ko.md](CIFAR100_VIT.ko.md)와 [cifar100_vit.svg](results/cifar100_vit.svg)에 기록했다.
+
+- **커널 속도·안정성·트렁크 학습**: 하드닝된 Rust+Metal `e_L`은 `AdamW` 대비 **`1.93×` 빠른 학습 속도**(`762.9s` vs `1,469.8s`, `19.56` vs `37.69 ms/step`), 총 153,270스텝 `tr_accept_rate = 1.0000` (`NaN 0회`, 역전파 0회), 그리고 동결 랜덤 트렁크(`frozen_lh`: `17.29%`) 대비 **`+20.60%p`** 높은 **Test Top-1 `37.89%`** (Top-5 `67.80%`)을 달성했다.
+- **장기 학습의 정직한 한계 (0차 $T_{s\to L}^\top \approx I$의 천장)**: `AdamW`는 100에폭에서 **Test Top-1 `60.93%`** (Train `99.94%`)를 기록해 `e_L`을 `+23.04%p` 앞섰고, `AdamW`와 동일한 벽시계 시간(`1,464.3s`) 동안 `e_L`을 **193에폭(75,270스텝)**까지 늘려도 Test `36.81%` / Train `47.66%`에서 포화했다. 이는 과적합이 아니라 장기 학습에서 상위 층 회전으로 $T_{s\to L}^\top$가 $I$에서 멀어지며 생기는 **최적화 표현력 천장**임을 실증하며, 다음 돌파구로 1차 전송 보정 $(T_{s\to L}^\top - I)$의 필요성을 분명히 보여준다.
+
+## 9. 저장 위치와 재현
+
+작업 저장소는 `iES-Rust`([BlueYeoul/iES-Rust](https://github.com/BlueYeoul/iES-Rust))다. 역전파 주 비교와 순전파 전용 ES 심화(`BB-ES` · `LHL-ES`)의 상세 수식·24개 조건 전체 표·과적합/OOD 분석은 [별도 기술 문서](BACKPROP_AND_ES.ko.md), 트렁크 지배 스케일링은 [SCALING.ko.md](SCALING.ko.md), 1B Transformer 스케일링은 [SCALE_1B.ko.md](SCALE_1B.ko.md), CIFAR-100 ViT 100-에폭 장기 지도학습 검증은 [CIFAR100_VIT.ko.md](CIFAR100_VIT.ko.md)에 정리했다.
 
 ```sh
 uv sync --locked --extra nn
 cargo test --locked --release -p ies-core
+cargo test --locked --release -p ies-metal
 uv run --locked --extra nn pytest -q
 uv run --locked --extra nn python experiments/verify_behavior.py
 uv run --locked --extra nn python experiments/verify_backprop.py
 uv run --locked --extra nn python experiments/verify_es_push.py
 uv run --locked --extra nn python experiments/verify_scaling.py
 uv run --locked --extra nn python experiments/verify_scale1b.py --replay
+uv run --locked --extra nn python experiments/verify_cifar100_vit.py
 ```
 
 ES 내부 실험 전체 재실행은 [실험 실행기](experiments/behavior.py)에 서로 다른 출력 디렉터리를 넘겨 기본 모드, `--followup`, `--transfer` 순서로 수행한다. 디렉터리 이름을 각각 `initial`, `followup`, `transfer`로 두면 [검증기](experiments/verify_behavior.py)에 `--replay`로 상위 디렉터리를 지정할 수 있다. 기존 로컬 재실행 위치는 `runs/replay.2fAoup`다. 중간 오류가 발생한 `runs/behavior-v3`는 집계에 사용하지 않았다.
