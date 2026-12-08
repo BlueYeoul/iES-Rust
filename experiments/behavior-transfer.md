@@ -1,0 +1,7 @@
+# Fixed transfer check on Fashion-MNIST
+
+Designed after the two MNIST runs. Keep the same code, models, mini-batches, sampling, 64 rounds, lattice conventions, radii and edit counts as the one-sided follow-up. Replace the data with Fashion-MNIST, use independent seeds 8201…8210, and run all ten models in all three domains. Fashion-MNIST has been used in other iES experiments. No Fashion-MNIST result for this optimizer has been inspected in designing this test.
+
+The primary comparison is output-aware one-sided recombination against (1) cached sequential pairs and (2) cached pairs with **twice** the edits per move. The second comparator gets 14 blocks' worth of distinct-coordinate draws per round versus 12 in the new method. Within a pair those coordinates are shared and between pairs they can repeat. Both controls use seven pairs plus a shared parent for the same 15 training evaluations. Also run the one-sided additive ablation under the same budget. As a separate cost sensitivity check give the ordinary cached control nine pairs (19 calls per round, 26.7% more). This stress check does not guarantee equal elapsed time. No time-based stopping. All experiments share the same fixed hardware and concurrency settings. Record training time separately from evaluation counts.
+
+Use the same primary aggregation as before, two-sided sign flips, Holm correction within this panel, paired seed intervals, final held-out CE and secondary accuracy. Retain all cells and include timing and failures. No hyperparameter changes based on this panel.
