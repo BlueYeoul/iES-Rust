@@ -246,6 +246,7 @@ kernel void attn_softmax_bf16(
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
     float row_max = tg_buf[0];
+    threadgroup_barrier(mem_flags::mem_threadgroup);
 
     float local_sum = 0.0f;
     for (uint j = tid; j < T; j += tg_size) {
@@ -649,6 +650,7 @@ kernel void head_adamw_step_bf16(
 {
     if (id >= total) return;
     float g = float(gw_bf16[id]);
+    g = isfinite(g) ? clamp(g, -1.0f, 1.0f) : 0.0f;
     float m = 0.9f * m_buf[id] + 0.1f * g;
     float v = 0.999f * v_buf[id] + 0.001f * (g * g);
     m_buf[id] = m;
@@ -675,4 +677,257 @@ kernel void zero_f32(
     uint id                      [[thread_position_in_grid]])
 {
     if (id < total) buf[id] = 0.0f;
+}
+
+// 23) Parameter-free LayerNorm forward (w=1, b=0) for local spatial heads
+kernel void layernorm_unit_bf16(
+    device const bfloat* x       [[buffer(0)]],
+    device bfloat* y             [[buffer(1)]],
+    constant uint& d             [[buffer(2)]],
+    uint row                     [[threadgroup_position_in_grid]],
+    uint tid                     [[thread_index_in_threadgroup]],
+    uint tg_size                 [[threads_per_threadgroup]])
+{
+    threadgroup float tg_buf[32];
+    uint base = row * d;
+    float s = 0.0f;
+    for (uint j = tid; j < d; j += tg_size) s += float(x[base + j]);
+    float sg = simd_sum(s);
+    if ((tid % 32) == 0) tg_buf[tid / 32] = sg;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid == 0) {
+        float tot = 0.0f;
+        uint n_sg = (tg_size + 31) / 32;
+        for (uint k = 0; k < n_sg; ++k) tot += tg_buf[k];
+        tg_buf[0] = tot / float(d);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float mu = tg_buf[0];
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    float v = 0.0f;
+    for (uint j = tid; j < d; j += tg_size) {
+        float xc = float(x[base + j]) - mu;
+        v += xc * xc;
+    }
+    float sg_v = simd_sum(v);
+    if ((tid % 32) == 0) tg_buf[tid / 32] = sg_v;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid == 0) {
+        float tot = 0.0f;
+        uint n_sg = (tg_size + 31) / 32;
+        for (uint k = 0; k < n_sg; ++k) tot += tg_buf[k];
+        tg_buf[0] = rsqrt(tot / float(d) + 1e-5f);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float inv_std = tg_buf[0];
+
+    for (uint j = tid; j < d; j += tg_size) {
+        y[base + j] = bfloat((float(x[base + j]) - mu) * inv_std);
+    }
+}
+
+// 24) Exact parameter-free LayerNorm local Jacobian: dx = inv_std * (dy - mean(dy) - y * mean(dy * y))
+kernel void layernorm_unit_bwd_bf16(
+    device const bfloat* x       [[buffer(0)]],
+    device const bfloat* dy      [[buffer(1)]],
+    device bfloat* dx            [[buffer(2)]],
+    constant uint& d             [[buffer(3)]],
+    uint row                     [[threadgroup_position_in_grid]],
+    uint tid                     [[thread_index_in_threadgroup]],
+    uint tg_size                 [[threads_per_threadgroup]])
+{
+    threadgroup float tg_a[32];
+    threadgroup float tg_b[32];
+    uint base = row * d;
+    uint n_sg = (tg_size + 31) / 32;
+
+    float sx = 0.0f;
+    for (uint j = tid; j < d; j += tg_size) sx += float(x[base + j]);
+    float sg = simd_sum(sx);
+    if ((tid % 32) == 0) tg_a[tid / 32] = sg;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid == 0) {
+        float tot = 0.0f;
+        for (uint k = 0; k < n_sg; ++k) tot += tg_a[k];
+        tg_a[0] = tot / float(d);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float mu = tg_a[0];
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    float sv = 0.0f;
+    for (uint j = tid; j < d; j += tg_size) {
+        float xc = float(x[base + j]) - mu;
+        sv += xc * xc;
+    }
+    float sg_v = simd_sum(sv);
+    if ((tid % 32) == 0) tg_a[tid / 32] = sg_v;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid == 0) {
+        float tot = 0.0f;
+        for (uint k = 0; k < n_sg; ++k) tot += tg_a[k];
+        tg_a[0] = rsqrt(tot / float(d) + 1e-5f);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float inv_std = tg_a[0];
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    float sm1 = 0.0f;
+    float sm2 = 0.0f;
+    for (uint j = tid; j < d; j += tg_size) {
+        float yj = (float(x[base + j]) - mu) * inv_std;
+        float dyj = float(dy[base + j]);
+        sm1 += dyj;
+        sm2 += dyj * yj;
+    }
+    float sg1 = simd_sum(sm1);
+    float sg2 = simd_sum(sm2);
+    if ((tid % 32) == 0) {
+        tg_a[tid / 32] = sg1;
+        tg_b[tid / 32] = sg2;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid == 0) {
+        float t1 = 0.0f, t2 = 0.0f;
+        for (uint k = 0; k < n_sg; ++k) { t1 += tg_a[k]; t2 += tg_b[k]; }
+        tg_a[0] = t1 / float(d);
+        tg_b[0] = t2 / float(d);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float m1 = tg_a[0];
+    float m2 = tg_b[0];
+
+    for (uint j = tid; j < d; j += tg_size) {
+        float yj = (float(x[base + j]) - mu) * inv_std;
+        float dyj = float(dy[base + j]);
+        dx[base + j] = bfloat(inv_std * (dyj - m1 - yj * m2));
+    }
+}
+
+// 25) 2x2 Spatial Quadrant Average Pool on 8x8 patch grid: [B, 64, d] -> [B, 4*d]
+kernel void pool_2x2_bf16(
+    device const bfloat* x       [[buffer(0)]],
+    device bfloat* out           [[buffer(1)]],
+    constant uint& d             [[buffer(2)]],
+    constant uint& total         [[buffer(3)]],
+    uint id                      [[thread_position_in_grid]])
+{
+    if (id >= total) return;
+    uint b = id / (4 * d);
+    uint rem = id % (4 * d);
+    uint q = rem / d;
+    uint j = rem % d;
+    uint qr = (q >> 1) * 4;
+    uint qc = (q & 1) * 4;
+    float s = 0.0f;
+    for (uint dr = 0; dr < 4; ++dr) {
+        uint row_base = (b * 64 + (qr + dr) * 8 + qc) * d + j;
+        s += float(x[row_base]);
+        s += float(x[row_base + d]);
+        s += float(x[row_base + 2 * d]);
+        s += float(x[row_base + 3 * d]);
+    }
+    out[id] = bfloat(s * 0.0625f);
+}
+
+// 26) Scatter 2x2 Spatial Quadrant residual back to 8x8 grid: [B, 4*d] -> [B, 64, d] (/ 16.0)
+kernel void scatter_2x2_bf16(
+    device const bfloat* src4d   [[buffer(0)]],
+    device bfloat* dst           [[buffer(1)]],
+    constant uint& d             [[buffer(2)]],
+    constant uint& total         [[buffer(3)]],
+    uint id                      [[thread_position_in_grid]])
+{
+    if (id >= total) return;
+    uint tok = id / d;
+    uint j = id % d;
+    uint b = tok >> 6;
+    uint t = tok & 63;
+    uint r = t >> 3;
+    uint c = t & 7;
+    uint q = ((r >> 2) << 1) | (c >> 2);
+    dst[id] = bfloat(float(src4d[(b * 4 + q) * d + j]) * 0.0625f);
+}
+
+// 27) Out-of-place or in-place scaled add: out = a + scale * b (4 elems/thread)
+kernel void add_scaled_bf16(
+    device const bfloat* a       [[buffer(0)]],
+    device const bfloat* b       [[buffer(1)]],
+    device bfloat* out           [[buffer(2)]],
+    constant float& scale        [[buffer(3)]],
+    constant uint& total         [[buffer(4)]],
+    uint id                      [[thread_position_in_grid]])
+{
+    uint idx = id * 4;
+    for (uint k = 0; k < 4; ++k) {
+        uint p = idx + k;
+        if (p < total) out[p] = bfloat(float(a[p]) + scale * float(b[p]));
+    }
+}
+
+// 29) 1-Pass Vectorized Fused AdamW for any bf16 matrix (4 elems/thread, fp32 master + m + v)
+kernel void matrix_adamw_step_bf16(
+    device float* w_f32          [[buffer(0)]],
+    device bfloat* w_bf16        [[buffer(1)]],
+    device float* m_buf          [[buffer(2)]],
+    device float* v_buf          [[buffer(3)]],
+    device const bfloat* g_bf16  [[buffer(4)]],
+    constant float& lr           [[buffer(5)]],
+    constant float& wd           [[buffer(6)]],
+    constant float& inv_bc1      [[buffer(7)]],
+    constant float& inv_bc2      [[buffer(8)]],
+    constant float& clip_g       [[buffer(9)]],
+    constant uint& total         [[buffer(10)]],
+    uint id                      [[thread_position_in_grid]])
+{
+    uint idx = id * 4;
+    float decay = 1.0f - lr * wd;
+    for (uint k = 0; k < 4; ++k) {
+        uint p = idx + k;
+        if (p < total) {
+            float g = float(g_bf16[p]);
+            g = isfinite(g) ? clamp(g, -clip_g, clip_g) : 0.0f;
+            float m = 0.9f * m_buf[p] + 0.1f * g;
+            float v = 0.999f * v_buf[p] + 0.001f * (g * g);
+            m_buf[p] = m;
+            v_buf[p] = v;
+            float w = w_f32[p] * decay - lr * (m * inv_bc1) / (sqrt(v * inv_bc2) + 1e-8f);
+            w_f32[p] = w;
+            w_bf16[p] = bfloat(w);
+        }
+    }
+}
+
+// 30) 1-Pass Fused AdamW for fp32 gradient buffer (pos [T, d])
+kernel void matrix_adamw_step_f32grad(
+    device float* w_f32          [[buffer(0)]],
+    device bfloat* w_bf16        [[buffer(1)]],
+    device float* m_buf          [[buffer(2)]],
+    device float* v_buf          [[buffer(3)]],
+    device const float* g_f32    [[buffer(4)]],
+    constant float& lr           [[buffer(5)]],
+    constant float& wd           [[buffer(6)]],
+    constant float& inv_bc1      [[buffer(7)]],
+    constant float& inv_bc2      [[buffer(8)]],
+    constant float& clip_g       [[buffer(9)]],
+    constant uint& total         [[buffer(10)]],
+    uint id                      [[thread_position_in_grid]])
+{
+    uint idx = id * 4;
+    float decay = 1.0f - lr * wd;
+    for (uint k = 0; k < 4; ++k) {
+        uint p = idx + k;
+        if (p < total) {
+            float g = g_f32[p];
+            g = isfinite(g) ? clamp(g, -clip_g, clip_g) : 0.0f;
+            float m = 0.9f * m_buf[p] + 0.1f * g;
+            float v = 0.999f * v_buf[p] + 0.001f * (g * g);
+            m_buf[p] = m;
+            v_buf[p] = v;
+            float w = w_f32[p] * decay - lr * (m * inv_bc1) / (sqrt(v * inv_bc2) + 1e-8f);
+            w_f32[p] = w;
+            w_bf16[p] = bfloat(w);
+        }
+    }
 }

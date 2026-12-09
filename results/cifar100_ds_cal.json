@@ -1,0 +1,81 @@
+{
+  "cal_epochs": 10,
+  "selected": {
+    "ds_spatial": {
+      "lr": 0.002,
+      "cal_val_ce": 2.376,
+      "cal_val_top1": 37.8
+    },
+    "ds_boost": {
+      "lr": 0.001,
+      "cal_val_ce": 2.3606,
+      "cal_val_top1": 40.16
+    }
+  },
+  "records": [
+    {
+      "method": "ds_spatial",
+      "lr": 0.0006,
+      "cal_val_ce": 2.5164,
+      "cal_val_top1": 34.66,
+      "train_sec": 77.84,
+      "ms_per_step": 22.18
+    },
+    {
+      "method": "ds_spatial",
+      "lr": 0.001,
+      "cal_val_ce": 2.3956,
+      "cal_val_top1": 37.64,
+      "train_sec": 77.75,
+      "ms_per_step": 22.15
+    },
+    {
+      "method": "ds_spatial",
+      "lr": 0.0015,
+      "cal_val_ce": 2.3902,
+      "cal_val_top1": 37.32,
+      "train_sec": 77.38,
+      "ms_per_step": 22.04
+    },
+    {
+      "method": "ds_spatial",
+      "lr": 0.002,
+      "cal_val_ce": 2.376,
+      "cal_val_top1": 37.8,
+      "train_sec": 77.45,
+      "ms_per_step": 22.07
+    },
+    {
+      "method": "ds_boost",
+      "lr": 0.0006,
+      "cal_val_ce": 2.3658,
+      "cal_val_top1": 40.2,
+      "train_sec": 77.27,
+      "ms_per_step": 22.01
+    },
+    {
+      "method": "ds_boost",
+      "lr": 0.001,
+      "cal_val_ce": 2.3606,
+      "cal_val_top1": 40.16,
+      "train_sec": 77.23,
+      "ms_per_step": 22.0
+    },
+    {
+      "method": "ds_boost",
+      "lr": 0.0015,
+      "cal_val_ce": 2.4061,
+      "cal_val_top1": 38.48,
+      "train_sec": 77.47,
+      "ms_per_step": 22.07
+    },
+    {
+      "method": "ds_boost",
+      "lr": 0.002,
+      "cal_val_ce": 2.435,
+      "cal_val_top1": 38.48,
+      "train_sec": 77.47,
+      "ms_per_step": 22.07
+    }
+  ]
+}

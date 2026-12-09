@@ -81,6 +81,13 @@ typedef struct {
     id<MTLComputePipelineState> p_head_adamw;
     id<MTLComputePipelineState> p_copy_bf16;
     id<MTLComputePipelineState> p_zero_f32;
+    id<MTLComputePipelineState> p_ln_unit;
+    id<MTLComputePipelineState> p_ln_unit_bwd;
+    id<MTLComputePipelineState> p_pool_2x2;
+    id<MTLComputePipelineState> p_scatter_2x2;
+    id<MTLComputePipelineState> p_add_scaled;
+    id<MTLComputePipelineState> p_mat_adamw;
+    id<MTLComputePipelineState> p_mat_adamw_f32g;
 
     // Cached MPSGraph BF16 GEMM / BMM executables
     CachedGemm g_in_vis;       // [N_tok, patch] x [d, patch]^T -> [N_tok, d]
@@ -150,7 +157,54 @@ typedef struct {
     float* z0_f32;
     float* z1_f32;
     uint64_t total_alloc_bytes;
+    void* spatial_ptr; // Lazy SpatialLocalState* (NULL unless enabled)
 } MetalEngine;
+
+typedef struct {
+    id<MTLBuffer> w_f32;
+    id<MTLBuffer> m;
+    id<MTLBuffer> v;
+} SpatialAdam;
+
+typedef struct {
+    id<MTLBuffer> w;        // [C, 4d] bf16
+    id<MTLBuffer> w_prev;   // [C, 4d] bf16
+    SpatialAdam adam;       // [C, 4d] f32
+    float* b_f32;
+    float* mb;
+    float* vb;
+    id<MTLBuffer> z_pool;   // [B, 4d] bf16
+    id<MTLBuffer> logits;   // [B, C] bf16
+    id<MTLBuffer> e_bf16;   // [B, C] bf16
+    id<MTLBuffer> h_saved;  // [Nt, d] bf16
+    id<MTLBuffer> hn_saved; // [Nt, d] bf16 (post ln_unit)
+} SpatialAuxSlot;
+
+typedef struct {
+    SpatialAdam qkv;
+    SpatialAdam o;
+    SpatialAdam fc1;
+    SpatialAdam fc2;
+    id<MTLBuffer> h_mid;    // [Nt, d] bf16 (post-attn residual, pre-ln2)
+} SpatialBlockAdam;
+
+typedef struct {
+    int boost_mode;         // 0 = pure 2x2 spatial DS, 1 = cascaded residual-boosting DS
+    SpatialAdam in_adam;
+    SpatialAdam pos_adam;
+    SpatialBlockAdam* blk_adam; // [L]
+    SpatialAuxSlot* slots;      // [L] (0..L-2: blocks, L-1: in_proj+pos)
+    id<MTLBuffer> h_top_saved;  // [Nt, d] bf16
+    id<MTLBuffer> dh_4d_tmp;    // [B, 4d] bf16
+    id<MTLBuffer> dh_s_tmp;     // [Nt, d] bf16
+    id<MTLBuffer> dh_mid_tmp;   // [Nt, d] bf16
+    id<MTLBuffer> gw_aux_tmp;   // [C, 4d] bf16
+    float* z_cum_f32;           // [B, C] CPU f32 accumulator for boost_mode
+    CachedGemm g_aux_fwd;       // [B, 4d] x [C, 4d]^T -> [B, C]
+    CachedGemm g_aux_dw;        // [B, C]^T x [B, 4d] -> [C, 4d]
+    CachedGemm g_aux_dx;        // [B, C] x [C, 4d] -> [B, 4d]
+    CachedGemm g_fc1_dx;        // [Nt, 4d] x [4d, d] -> [Nt, d]
+} SpatialLocalState;
 
 static id<MTLBuffer> alloc_buf(MetalEngine* e, size_t bytes) {
     if (bytes < 16) bytes = 16;
@@ -688,6 +742,13 @@ void* ies_metal_create(int is_lang, uint32_t B, uint32_t T, uint32_t d, uint32_t
         e->p_head_adamw = make_pso(e, @"head_adamw_step_bf16");
         e->p_copy_bf16 = make_pso(e, @"copy_bf16");
         e->p_zero_f32 = make_pso(e, @"zero_f32");
+        e->p_ln_unit = make_pso(e, @"layernorm_unit_bf16");
+        e->p_ln_unit_bwd = make_pso(e, @"layernorm_unit_bwd_bf16");
+        e->p_pool_2x2 = make_pso(e, @"pool_2x2_bf16");
+        e->p_scatter_2x2 = make_pso(e, @"scatter_2x2_bf16");
+        e->p_add_scaled = make_pso(e, @"add_scaled_bf16");
+        e->p_mat_adamw = make_pso(e, @"matrix_adamw_step_bf16");
+        e->p_mat_adamw_f32g = make_pso(e, @"matrix_adamw_step_f32grad");
 
         // Compile cached MPSGraph executables once
         uint32_t Nt = e->N_tok, No = e->N_out, Bnh = B * nh;
@@ -814,10 +875,46 @@ static void release_opt(OptMatrix* om) {
     om->step_scale = nil;
 }
 
+static void release_spatial_adam(SpatialAdam* a) {
+    a->w_f32 = nil;
+    a->m = nil;
+    a->v = nil;
+}
+
+static void release_spatial_state(MetalEngine* e) {
+    if (!e->spatial_ptr) return;
+    SpatialLocalState* sp = (SpatialLocalState*)e->spatial_ptr;
+    release_spatial_adam(&sp->in_adam);
+    release_spatial_adam(&sp->pos_adam);
+    for (uint32_t s = 0; s < e->L; ++s) {
+        release_spatial_adam(&sp->blk_adam[s].qkv);
+        release_spatial_adam(&sp->blk_adam[s].o);
+        release_spatial_adam(&sp->blk_adam[s].fc1);
+        release_spatial_adam(&sp->blk_adam[s].fc2);
+        sp->blk_adam[s].h_mid = nil;
+        SpatialAuxSlot* sl = &sp->slots[s];
+        sl->w = nil; sl->w_prev = nil;
+        release_spatial_adam(&sl->adam);
+        free(sl->b_f32); free(sl->mb); free(sl->vb);
+        sl->z_pool = nil; sl->logits = nil; sl->e_bf16 = nil;
+        sl->h_saved = nil; sl->hn_saved = nil;
+    }
+    free(sp->blk_adam);
+    free(sp->slots);
+    free(sp->z_cum_f32);
+    sp->h_top_saved = nil; sp->dh_4d_tmp = nil; sp->dh_s_tmp = nil;
+    sp->dh_mid_tmp = nil; sp->gw_aux_tmp = nil;
+    release_gemm(&sp->g_aux_fwd); release_gemm(&sp->g_aux_dw); release_gemm(&sp->g_aux_dx);
+    release_gemm(&sp->g_fc1_dx);
+    free(sp);
+    e->spatial_ptr = NULL;
+}
+
 void ies_metal_destroy(void* handle) {
     if (!handle) return;
     @autoreleasepool {
         MetalEngine* e = (MetalEngine*)handle;
+        release_spatial_state(e);
         free(e->head_b_f32);
         free(e->head_mb);
         free(e->head_vb);
@@ -861,6 +958,8 @@ void ies_metal_destroy(void* handle) {
         e->p_pos_step = nil; e->p_bcast_vis_e = nil; e->p_zero_stats = nil; e->p_af_tile = nil;
         e->p_af_ema = nil; e->p_af_1pass = nil; e->p_fin_rms = nil; e->p_rollback = nil;
         e->p_head_adamw = nil; e->p_copy_bf16 = nil; e->p_zero_f32 = nil;
+        e->p_ln_unit = nil; e->p_ln_unit_bwd = nil; e->p_pool_2x2 = nil; e->p_scatter_2x2 = nil;
+        e->p_add_scaled = nil; e->p_mat_adamw = nil; e->p_mat_adamw_f32g = nil;
         e->lib = nil; e->queue = nil; e->dev = nil;
         free(e);
     }
@@ -1396,5 +1495,904 @@ void ies_metal_local_update_with_dh(void* handle, const uint16_t* dh_bf16, float
         }
         [cb2 commit];
         [cb2 waitUntilCompleted];
+    }
+}
+
+// ===========================================================================
+// Spatial 2x2 Quadrant Local Heads + InfoPro + Intra-Block MLP->Attn Engine
+// (ZERO inter-layer backprop! ZERO autograd! 1-Pass Fused Metal AdamW!)
+// ===========================================================================
+
+static void init_spatial_adam_from_bf16(MetalEngine* e, SpatialAdam* a, id<MTLBuffer> w_bf16, size_t count) {
+    a->w_f32 = alloc_buf(e, count * 4);
+    a->m = alloc_buf(e, count * 4);
+    a->v = alloc_buf(e, count * 4);
+    const uint16_t* src = (const uint16_t*)w_bf16.contents;
+    float* dst = (float*)a->w_f32.contents;
+    for (size_t i = 0; i < count; ++i) dst[i] = bf16_to_f32(src[i]);
+    memset(a->m.contents, 0, count * 4);
+    memset(a->v.contents, 0, count * 4);
+}
+
+static uint64_t xorshift64_next(uint64_t* state) {
+    uint64_t x = *state;
+    x ^= x << 13;
+    x ^= x >> 7;
+    x ^= x << 17;
+    *state = x;
+    return x;
+}
+
+static float rand_normal_f32(uint64_t* state) {
+    double u1 = ((double)(xorshift64_next(state) >> 11) + 0.5) / 9007199254740992.0;
+    double u2 = ((double)(xorshift64_next(state) >> 11) + 0.5) / 9007199254740992.0;
+    return (float)(sqrt(-2.0 * log(u1)) * cos(6.283185307179586 * u2));
+}
+
+static void init_spatial_random_matrix(MetalEngine* e, id<MTLBuffer> __strong * w_out,
+                                       id<MTLBuffer> __strong * w_prev_out,
+                                       SpatialAdam* adam, size_t count, float std, uint64_t* rng) {
+    *w_out = alloc_buf(e, count * 2);
+    *w_prev_out = alloc_buf(e, count * 2);
+    adam->w_f32 = alloc_buf(e, count * 4);
+    adam->m = alloc_buf(e, count * 4);
+    adam->v = alloc_buf(e, count * 4);
+    uint16_t* wb = (uint16_t*)(*w_out).contents;
+    float* wf = (float*)adam->w_f32.contents;
+    for (size_t i = 0; i < count; ++i) {
+        float val = rand_normal_f32(rng) * std;
+        wf[i] = val;
+        wb[i] = f32_to_bf16(val);
+    }
+    memset(adam->m.contents, 0, count * 4);
+    memset(adam->v.contents, 0, count * 4);
+}
+
+static void encode_matrix_adamw(MetalEngine* e, MPSCommandBuffer* cb, SpatialAdam* adam,
+                                id<MTLBuffer> w_bf16, id<MTLBuffer> g_bf16, uint32_t total,
+                                float lr, float wd, float inv_bc1, float inv_bc2, float clip_g) {
+    id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
+    [enc setBuffer:adam->w_f32 offset:0 atIndex:0];
+    [enc setBuffer:w_bf16 offset:0 atIndex:1];
+    [enc setBuffer:adam->m offset:0 atIndex:2];
+    [enc setBuffer:adam->v offset:0 atIndex:3];
+    [enc setBuffer:g_bf16 offset:0 atIndex:4];
+    [enc setBytes:&lr length:4 atIndex:5];
+    [enc setBytes:&wd length:4 atIndex:6];
+    [enc setBytes:&inv_bc1 length:4 atIndex:7];
+    [enc setBytes:&inv_bc2 length:4 atIndex:8];
+    [enc setBytes:&clip_g length:4 atIndex:9];
+    [enc setBytes:&total length:4 atIndex:10];
+    dispatch_1d(enc, e->p_mat_adamw, (total + 3) / 4);
+    [enc endEncoding];
+}
+
+static float compute_softmax_ce_from_f32_soft(const float* z_f32, const float* y_soft,
+                                              uint32_t N_out, uint32_t C,
+                                              uint16_t* e_bf_out, float* e_f32_out, float* gb_out) {
+    if (gb_out) memset(gb_out, 0, (size_t)C * sizeof(float));
+    double total_loss = 0.0;
+    float inv_n = 1.0f / (float)N_out;
+    for (uint32_t i = 0; i < N_out; ++i) {
+        const float* zrow = z_f32 + (size_t)i * C;
+        const float* yrow = y_soft + (size_t)i * C;
+        float m = -1e30f;
+        for (uint32_t c = 0; c < C; ++c) {
+            if (zrow[c] > m) m = zrow[c];
+        }
+        float sum_e = 0.0f;
+        float probs[256];
+        for (uint32_t c = 0; c < C; ++c) {
+            float ev = expf(zrow[c] - m);
+            probs[c] = ev;
+            sum_e += ev;
+        }
+        float inv_s = 1.0f / fmaxf(sum_e, 1e-12f);
+        float lse = m + logf(fmaxf(sum_e, 1e-12f));
+        uint16_t* ebf = e_bf_out ? (e_bf_out + (size_t)i * C) : NULL;
+        float* ef32 = e_f32_out ? (e_f32_out + (size_t)i * C) : NULL;
+        for (uint32_t c = 0; c < C; ++c) {
+            float yc = yrow[c];
+            total_loss += (double)(yc * (lse - zrow[c]));
+            float err = (probs[c] * inv_s - yc) * inv_n;
+            if (ebf) ebf[c] = f32_to_bf16(err);
+            if (ef32) ef32[c] = err;
+            if (gb_out) gb_out[c] += err;
+        }
+    }
+    return (float)(total_loss / (double)N_out);
+}
+
+static float compute_softmax_ce_from_f32(const float* z_f32, const int32_t* y,
+                                         uint32_t N_out, uint32_t C,
+                                         uint16_t* e_bf_out, float* e_f32_out, float* gb_out) {
+    if (gb_out) memset(gb_out, 0, (size_t)C * sizeof(float));
+    double total_loss = 0.0;
+    float inv_n = 1.0f / (float)N_out;
+    for (uint32_t i = 0; i < N_out; ++i) {
+        const float* zrow = z_f32 + (size_t)i * C;
+        float m = -1e30f;
+        for (uint32_t c = 0; c < C; ++c) {
+            if (zrow[c] > m) m = zrow[c];
+        }
+        float sum_e = 0.0f;
+        float probs[256];
+        for (uint32_t c = 0; c < C; ++c) {
+            float ev = expf(zrow[c] - m);
+            probs[c] = ev;
+            sum_e += ev;
+        }
+        float inv_s = 1.0f / fmaxf(sum_e, 1e-12f);
+        int32_t tgt = y[i];
+        total_loss += (double)(m + logf(fmaxf(sum_e, 1e-12f)) - zrow[tgt]);
+        uint16_t* ebf = e_bf_out ? (e_bf_out + (size_t)i * C) : NULL;
+        float* ef32 = e_f32_out ? (e_f32_out + (size_t)i * C) : NULL;
+        for (uint32_t c = 0; c < C; ++c) {
+            float err = (probs[c] * inv_s - (c == (uint32_t)tgt ? 1.0f : 0.0f)) * inv_n;
+            if (ebf) ebf[c] = f32_to_bf16(err);
+            if (ef32) ef32[c] = err;
+            if (gb_out) gb_out[c] += err;
+        }
+    }
+    return (float)(total_loss / (double)N_out);
+}
+
+void ies_metal_enable_spatial_local(void* handle, int boost_mode, uint64_t seed) {
+    @autoreleasepool {
+        MetalEngine* e = (MetalEngine*)handle;
+        release_spatial_state(e);
+        SpatialLocalState* sp = (SpatialLocalState*)calloc(1, sizeof(SpatialLocalState));
+        sp->boost_mode = boost_mode ? 1 : 0;
+
+        uint32_t B = e->B, T = e->T, d = e->d, L = e->L, C = e->C, Nt = e->N_tok;
+        uint64_t rng = seed ? seed : 0x9E3779B97F4A7C15ULL;
+
+        init_spatial_adam_from_bf16(e, &sp->in_adam, e->in_proj.w, (size_t)e->in_proj.M * e->in_proj.N);
+        init_spatial_adam_from_bf16(e, &sp->pos_adam, e->pos, (size_t)T * d);
+
+        sp->blk_adam = (SpatialBlockAdam*)calloc(L, sizeof(SpatialBlockAdam));
+        sp->slots = (SpatialAuxSlot*)calloc(L, sizeof(SpatialAuxSlot));
+
+        float std_aux = 1.0f / sqrtf((float)(4 * d * (sp->boost_mode ? L : 1)));
+        for (uint32_t s = 0; s < L; ++s) {
+            BlockState* b = &e->blocks[s];
+            init_spatial_adam_from_bf16(e, &sp->blk_adam[s].qkv, b->qkv.w, (size_t)3 * d * d);
+            init_spatial_adam_from_bf16(e, &sp->blk_adam[s].o, b->o.w, (size_t)d * d);
+            init_spatial_adam_from_bf16(e, &sp->blk_adam[s].fc1, b->fc1.w, (size_t)4 * d * d);
+            init_spatial_adam_from_bf16(e, &sp->blk_adam[s].fc2, b->fc2.w, (size_t)d * 4 * d);
+            sp->blk_adam[s].h_mid = alloc_buf(e, (size_t)Nt * d * 2);
+
+            SpatialAuxSlot* sl = &sp->slots[s];
+            init_spatial_random_matrix(e, &sl->w, &sl->w_prev, &sl->adam, (size_t)C * 4 * d, std_aux, &rng);
+            sl->b_f32 = (float*)calloc(C, sizeof(float));
+            sl->mb = (float*)calloc(C, sizeof(float));
+            sl->vb = (float*)calloc(C, sizeof(float));
+            sl->z_pool = alloc_buf(e, (size_t)B * 4 * d * 2);
+            sl->logits = alloc_buf(e, (size_t)B * C * 2);
+            sl->e_bf16 = alloc_buf(e, (size_t)B * C * 2);
+            sl->h_saved = alloc_buf(e, (size_t)Nt * d * 2);
+            sl->hn_saved = alloc_buf(e, (size_t)Nt * d * 2);
+        }
+
+        sp->h_top_saved = alloc_buf(e, (size_t)Nt * d * 2);
+        sp->dh_4d_tmp = alloc_buf(e, (size_t)B * 4 * d * 2);
+        sp->dh_s_tmp = alloc_buf(e, (size_t)Nt * d * 2);
+        sp->dh_mid_tmp = alloc_buf(e, (size_t)Nt * d * 2);
+        sp->gw_aux_tmp = alloc_buf(e, (size_t)C * 4 * d * 2);
+        sp->z_cum_f32 = (float*)calloc((size_t)B * C, sizeof(float));
+
+        sp->g_aux_fwd = compile_gemm_2d(e->dev, B, 4 * d, 0, C, 4 * d, 1, 1.0f);
+        sp->g_aux_dw  = compile_gemm_2d(e->dev, B, C, 1, B, 4 * d, 0, 1.0f);
+        sp->g_aux_dx  = compile_gemm_2d(e->dev, B, C, 0, C, 4 * d, 0, 1.0f);
+        sp->g_fc1_dx  = compile_gemm_2d(e->dev, Nt, 4 * d, 0, 4 * d, d, 0, 1.0f);
+
+        e->spatial_ptr = (void*)sp;
+    }
+}
+
+static void encode_aux_head_forward(MetalEngine* e, SpatialLocalState* sp, MPSCommandBuffer* cb,
+                                    id<MTLBuffer> h_src, uint32_t slot_idx) {
+    SpatialAuxSlot* sl = &sp->slots[slot_idx];
+    uint32_t nd = e->N_tok * e->d;
+    uint32_t b4d = e->B * 4 * e->d;
+    {
+        id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
+        [enc setBuffer:h_src offset:0 atIndex:0];
+        [enc setBuffer:sl->h_saved offset:0 atIndex:1];
+        [enc setBytes:&nd length:4 atIndex:2];
+        dispatch_1d(enc, e->p_copy_bf16, nd);
+
+        [enc setBuffer:h_src offset:0 atIndex:0];
+        [enc setBuffer:sl->hn_saved offset:0 atIndex:1];
+        [enc setBytes:&e->d length:4 atIndex:2];
+        dispatch_groups_1d(enc, e->p_ln_unit, e->N_tok, 256);
+
+        [enc setBuffer:sl->hn_saved offset:0 atIndex:0];
+        [enc setBuffer:sl->z_pool offset:0 atIndex:1];
+        [enc setBytes:&e->d length:4 atIndex:2];
+        [enc setBytes:&b4d length:4 atIndex:3];
+        dispatch_1d(enc, e->p_pool_2x2, b4d);
+        [enc endEncoding];
+    }
+    encode_gemm(cb, &sp->g_aux_fwd, sl->z_pool, sl->w, sl->logits);
+}
+
+static void train_step_spatial_impl(void* handle, const void* x_ptr, const int32_t* y_ptr,
+                                    const float* y_soft_ptr, uint32_t step_idx,
+                                    float lr_trunk, float lr_head, float wd, float* out_loss) {
+    @autoreleasepool {
+        MetalEngine* e = (MetalEngine*)handle;
+        SpatialLocalState* sp = (SpatialLocalState*)e->spatial_ptr;
+        if (!sp || e->is_lang || e->T != 64) {
+            *out_loss = NAN;
+            return;
+        }
+        uint32_t B = e->B, T = e->T, d = e->d, L = e->L, C = e->C, P = e->patch_dim;
+        uint32_t Nt = e->N_tok, nh = e->nh, dh = e->dh;
+        uint32_t nd = Nt * d, nd_q4 = (nd + 3) / 4;
+        uint32_t n4d = Nt * 4 * d, n4d_q4 = (n4d + 3) / 4;
+        uint32_t soft_rows = B * nh * T;
+        uint32_t soft_tg = 64;
+        uint32_t is_causal = 0;
+
+        memcpy(e->x_in_buf.contents, x_ptr, (size_t)Nt * P * 2);
+
+        // ---- PASS 1 (1 single command buffer): Forward + ALL L spatial local heads + official top head ----
+        MPSCommandBuffer* cb1 = [MPSCommandBuffer commandBufferFromCommandQueue:e->queue];
+        encode_gemm(cb1, &e->g_in_vis, e->x_in_buf, e->in_proj.w, e->h_a);
+        {
+            id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+            [enc setBuffer:e->h_a offset:0 atIndex:0];
+            [enc setBuffer:e->pos offset:0 atIndex:1];
+            [enc setBytes:&T length:4 atIndex:2];
+            [enc setBytes:&d length:4 atIndex:3];
+            [enc setBytes:&nd length:4 atIndex:4];
+            dispatch_1d(enc, e->p_add_pos, nd);
+            [enc endEncoding];
+        }
+        // Slot L-1 = input embed (in_proj + pos) 2x2 spatial head
+        encode_aux_head_forward(e, sp, cb1, e->h_a, L - 1);
+
+        id<MTLBuffer> h_cur = e->h_a;
+        id<MTLBuffer> h_nxt = e->h_b;
+        for (uint32_t s = 0; s < L; ++s) {
+            BlockState* blk = &e->blocks[s];
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:h_cur offset:0 atIndex:0];
+                [enc setBuffer:blk->ln1_w offset:0 atIndex:1];
+                [enc setBuffer:blk->ln1_b offset:0 atIndex:2];
+                [enc setBuffer:blk->x1 offset:0 atIndex:3];
+                [enc setBytes:&d length:4 atIndex:4];
+                dispatch_groups_1d(enc, e->p_layernorm, Nt, 256);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->g_qkv_fwd, blk->x1, blk->qkv.w, blk->qkv_a);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:blk->qkv_a offset:0 atIndex:0];
+                [enc setBuffer:e->q_h offset:0 atIndex:1];
+                [enc setBuffer:e->k_h offset:0 atIndex:2];
+                [enc setBuffer:e->v_h offset:0 atIndex:3];
+                [enc setBytes:&T length:4 atIndex:4];
+                [enc setBytes:&nh length:4 atIndex:5];
+                [enc setBytes:&dh length:4 atIndex:6];
+                [enc setBytes:&nd length:4 atIndex:7];
+                dispatch_1d(enc, e->p_split_qkv, nd);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->b_qk_t, e->q_h, e->k_h, e->scores_h);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:e->scores_h offset:0 atIndex:0];
+                [enc setBuffer:blk->attn offset:0 atIndex:1];
+                [enc setBytes:&T length:4 atIndex:2];
+                [enc setBytes:&e->inv_sqrt_dh length:4 atIndex:3];
+                [enc setBytes:&is_causal length:4 atIndex:4];
+                dispatch_groups_1d(enc, e->p_attn_softmax, soft_rows, soft_tg);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->b_av, blk->attn, e->v_h, e->dq_h);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:e->dq_h offset:0 atIndex:0];
+                [enc setBuffer:blk->ctx offset:0 atIndex:1];
+                [enc setBytes:&T length:4 atIndex:2];
+                [enc setBytes:&nh length:4 atIndex:3];
+                [enc setBytes:&dh length:4 atIndex:4];
+                [enc setBytes:&nd length:4 atIndex:5];
+                dispatch_1d(enc, e->p_merge_heads, nd);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->g_o_fwd, blk->ctx, blk->o.w, e->tmp_d);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:h_cur offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_d offset:0 atIndex:1];
+                [enc setBuffer:h_nxt offset:0 atIndex:2];
+                [enc setBytes:&e->res_scale length:4 atIndex:3];
+                [enc setBytes:&nd length:4 atIndex:4];
+                dispatch_1d(enc, e->p_res_add, nd_q4);
+
+                // Save h_mid[s] for intra-block ln2_bwd ONLY!
+                [enc setBuffer:h_nxt offset:0 atIndex:0];
+                [enc setBuffer:sp->blk_adam[s].h_mid offset:0 atIndex:1];
+                [enc setBytes:&nd length:4 atIndex:2];
+                dispatch_1d(enc, e->p_copy_bf16, nd);
+
+                [enc setBuffer:h_nxt offset:0 atIndex:0];
+                [enc setBuffer:blk->ln2_w offset:0 atIndex:1];
+                [enc setBuffer:blk->ln2_b offset:0 atIndex:2];
+                [enc setBuffer:blk->x2 offset:0 atIndex:3];
+                [enc setBytes:&d length:4 atIndex:4];
+                dispatch_groups_1d(enc, e->p_layernorm, Nt, 256);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->g_fc1_fwd, blk->x2, blk->fc1.w, blk->u_mlp);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:blk->u_mlp offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_4d_b offset:0 atIndex:1];
+                [enc setBytes:&n4d length:4 atIndex:2];
+                dispatch_1d(enc, e->p_gelu_fwd, n4d_q4);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->g_fc2_fwd, e->tmp_4d_b, blk->fc2.w, e->tmp_d);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:h_nxt offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_d offset:0 atIndex:1];
+                [enc setBuffer:h_cur offset:0 atIndex:2];
+                [enc setBytes:&e->res_scale length:4 atIndex:3];
+                [enc setBytes:&nd length:4 atIndex:4];
+                dispatch_1d(enc, e->p_res_add, nd_q4);
+                [enc endEncoding];
+            }
+            if (s < L - 1) {
+                encode_aux_head_forward(e, sp, cb1, h_cur, s);
+            } else {
+                // Top block L-1: save h_top_saved, run official ln_f -> mean_pool -> head_w
+                uint32_t bd = B * d;
+                {
+                    id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                    [enc setBuffer:h_cur offset:0 atIndex:0];
+                    [enc setBuffer:sp->h_top_saved offset:0 atIndex:1];
+                    [enc setBytes:&nd length:4 atIndex:2];
+                    dispatch_1d(enc, e->p_copy_bf16, nd);
+
+                    [enc setBuffer:h_cur offset:0 atIndex:0];
+                    [enc setBuffer:e->ln_f_w offset:0 atIndex:1];
+                    [enc setBuffer:e->ln_f_b offset:0 atIndex:2];
+                    [enc setBuffer:e->tmp_d offset:0 atIndex:3];
+                    [enc setBytes:&d length:4 atIndex:4];
+                    dispatch_groups_1d(enc, e->p_layernorm, Nt, 256);
+
+                    [enc setBuffer:e->tmp_d offset:0 atIndex:0];
+                    [enc setBuffer:e->hf_pool offset:0 atIndex:1];
+                    [enc setBytes:&T length:4 atIndex:2];
+                    [enc setBytes:&d length:4 atIndex:3];
+                    [enc setBytes:&bd length:4 atIndex:4];
+                    dispatch_1d(enc, e->p_mean_pool, bd);
+                    [enc endEncoding];
+                }
+                encode_gemm(cb1, &e->g_head_fwd, e->hf_pool, e->head_w, e->logits_bf16);
+            }
+        }
+        [cb1 commit];
+        [cb1 waitUntilCompleted];
+
+        // ---- CPU fp32 Softmax CE + Bias AdamW for top head + all L spatial heads (<0.4 ms Unified Memory!) ----
+        float inv_bc1 = 1.0f / (1.0f - powf(0.9f, (float)step_idx));
+        float inv_bc2 = 1.0f / (1.0f - powf(0.999f, (float)step_idx));
+        float gb[256];
+
+        if (!sp->boost_mode) {
+            float l0;
+            if (y_soft_ptr) {
+                const uint16_t* tbf = (const uint16_t*)e->logits_bf16.contents;
+                for (uint32_t i = 0; i < B; ++i)
+                    for (uint32_t c = 0; c < C; ++c)
+                        e->z0_f32[(size_t)i * C + c] = bf16_to_f32(tbf[(size_t)i * C + c]) + e->head_b_f32[c];
+                l0 = compute_softmax_ce_from_f32_soft(
+                    e->z0_f32, y_soft_ptr, B, C, (uint16_t*)e->e_out_bf16.contents, (float*)e->e_pool_f32.contents, gb
+                );
+            } else {
+                l0 = compute_softmax_ce_and_err(
+                    (const uint16_t*)e->logits_bf16.contents, e->head_b_f32, y_ptr,
+                    B, C, e->z0_f32,
+                    (uint16_t*)e->e_out_bf16.contents, (float*)e->e_pool_f32.contents, gb
+                );
+            }
+            *out_loss = l0;
+            for (uint32_t c = 0; c < C; ++c) {
+                e->head_mb[c] = 0.9f * e->head_mb[c] + 0.1f * gb[c];
+                e->head_vb[c] = 0.999f * e->head_vb[c] + 0.001f * (gb[c] * gb[c]);
+                e->head_b_f32[c] -= lr_head * (e->head_mb[c] * inv_bc1) / (sqrtf(e->head_vb[c] * inv_bc2) + 1e-8f);
+            }
+            for (uint32_t slot = 0; slot < L; ++slot) {
+                SpatialAuxSlot* sl = &sp->slots[slot];
+                if (y_soft_ptr) {
+                    const uint16_t* lbf = (const uint16_t*)sl->logits.contents;
+                    for (uint32_t i = 0; i < B; ++i)
+                        for (uint32_t c = 0; c < C; ++c)
+                            e->z1_f32[(size_t)i * C + c] = bf16_to_f32(lbf[(size_t)i * C + c]) + sl->b_f32[c];
+                    compute_softmax_ce_from_f32_soft(e->z1_f32, y_soft_ptr, B, C, (uint16_t*)sl->e_bf16.contents, NULL, gb);
+                } else {
+                    compute_softmax_ce_and_err(
+                        (const uint16_t*)sl->logits.contents, sl->b_f32, y_ptr,
+                        B, C, e->z1_f32, (uint16_t*)sl->e_bf16.contents, NULL, gb
+                    );
+                }
+                for (uint32_t c = 0; c < C; ++c) {
+                    sl->mb[c] = 0.9f * sl->mb[c] + 0.1f * gb[c];
+                    sl->vb[c] = 0.999f * sl->vb[c] + 0.001f * (gb[c] * gb[c]);
+                    sl->b_f32[c] -= lr_head * (sl->mb[c] * inv_bc1) / (sqrtf(sl->vb[c] * inv_bc2) + 1e-8f);
+                }
+            }
+        } else {
+            // Cascaded Residual-Boosting Deep Supervision: z_s = sg(z_{s-1}) + Head_s(h_s)
+            float* zc = sp->z_cum_f32;
+            memset(zc, 0, (size_t)B * C * sizeof(float));
+            // Order: in_proj (slot L-1) -> block 0 -> ... -> block L-2 -> top block L-1
+            for (uint32_t ord = 0; ord < L; ++ord) {
+                uint32_t slot = (ord == 0) ? (L - 1) : (ord - 1);
+                SpatialAuxSlot* sl = &sp->slots[slot];
+                const uint16_t* lbf = (const uint16_t*)sl->logits.contents;
+                for (uint32_t i = 0; i < B; ++i) {
+                    for (uint32_t c = 0; c < C; ++c) {
+                        zc[(size_t)i * C + c] += bf16_to_f32(lbf[(size_t)i * C + c]) + sl->b_f32[c];
+                    }
+                }
+                if (y_soft_ptr) {
+                    compute_softmax_ce_from_f32_soft(zc, y_soft_ptr, B, C, (uint16_t*)sl->e_bf16.contents, NULL, gb);
+                } else {
+                    compute_softmax_ce_from_f32(zc, y_ptr, B, C, (uint16_t*)sl->e_bf16.contents, NULL, gb);
+                }
+                for (uint32_t c = 0; c < C; ++c) {
+                    sl->mb[c] = 0.9f * sl->mb[c] + 0.1f * gb[c];
+                    sl->vb[c] = 0.999f * sl->vb[c] + 0.001f * (gb[c] * gb[c]);
+                    sl->b_f32[c] -= lr_head * (sl->mb[c] * inv_bc1) / (sqrtf(sl->vb[c] * inv_bc2) + 1e-8f);
+                }
+            }
+            const uint16_t* tbf = (const uint16_t*)e->logits_bf16.contents;
+            for (uint32_t i = 0; i < B; ++i) {
+                for (uint32_t c = 0; c < C; ++c) {
+                    zc[(size_t)i * C + c] += bf16_to_f32(tbf[(size_t)i * C + c]) + e->head_b_f32[c];
+                }
+            }
+            float l0 = y_soft_ptr
+                ? compute_softmax_ce_from_f32_soft(zc, y_soft_ptr, B, C, (uint16_t*)e->e_out_bf16.contents, (float*)e->e_pool_f32.contents, gb)
+                : compute_softmax_ce_from_f32(zc, y_ptr, B, C, (uint16_t*)e->e_out_bf16.contents, (float*)e->e_pool_f32.contents, gb);
+            *out_loss = l0;
+            for (uint32_t c = 0; c < C; ++c) {
+                e->head_mb[c] = 0.9f * e->head_mb[c] + 0.1f * gb[c];
+                e->head_vb[c] = 0.999f * e->head_vb[c] + 0.001f * (gb[c] * gb[c]);
+                e->head_b_f32[c] -= lr_head * (e->head_mb[c] * inv_bc1) / (sqrtf(e->head_vb[c] * inv_bc2) + 1e-8f);
+            }
+        }
+
+        // ---- PASS 2 (1 single command buffer): Strictly Block-Local Updates (ZERO inter-layer backprop!) ----
+        MPSCommandBuffer* cb2 = [MPSCommandBuffer commandBufferFromCommandQueue:e->queue];
+        float clip_g = 1.0f;
+        uint32_t hw_tot = C * d;
+        uint32_t aux_tot = C * 4 * d;
+
+        // 1) Update official top head + snapshot prev
+        {
+            id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+            [enc setBuffer:e->head_w offset:0 atIndex:0];
+            [enc setBuffer:e->head_w_prev offset:0 atIndex:1];
+            [enc setBytes:&hw_tot length:4 atIndex:2];
+            dispatch_1d(enc, e->p_copy_bf16, hw_tot);
+            [enc endEncoding];
+        }
+        encode_gemm(cb2, &e->g_head_dw, e->e_out_bf16, e->hf_pool, e->gw_head);
+        {
+            id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+            [enc setBuffer:e->head_w_f32 offset:0 atIndex:0];
+            [enc setBuffer:e->head_w offset:0 atIndex:1];
+            [enc setBuffer:e->head_mw offset:0 atIndex:2];
+            [enc setBuffer:e->head_vw offset:0 atIndex:3];
+            [enc setBuffer:e->gw_head offset:0 atIndex:4];
+            [enc setBytes:&lr_head length:4 atIndex:5];
+            [enc setBytes:&wd length:4 atIndex:6];
+            [enc setBytes:&inv_bc1 length:4 atIndex:7];
+            [enc setBytes:&inv_bc2 length:4 atIndex:8];
+            [enc setBytes:&hw_tot length:4 atIndex:9];
+            dispatch_1d(enc, e->p_head_adamw, hw_tot);
+            [enc endEncoding];
+        }
+
+        // 2) Snapshot & update all L spatial 2x2 local heads
+        for (uint32_t slot = 0; slot < L; ++slot) {
+            SpatialAuxSlot* sl = &sp->slots[slot];
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:sl->w offset:0 atIndex:0];
+                [enc setBuffer:sl->w_prev offset:0 atIndex:1];
+                [enc setBytes:&aux_tot length:4 atIndex:2];
+                dispatch_1d(enc, e->p_copy_bf16, aux_tot);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &sp->g_aux_dw, sl->e_bf16, sl->z_pool, sp->gw_aux_tmp);
+            encode_matrix_adamw(e, cb2, &sl->adam, sl->w, sp->gw_aux_tmp, aux_tot, lr_head, wd, inv_bc1, inv_bc2, clip_g);
+        }
+
+        // 3) Update input patch projection + pos using slot L-1 (2x2 spatial head)
+        {
+            SpatialAuxSlot* sl = &sp->slots[L - 1];
+            encode_gemm(cb2, &sp->g_aux_dx, sl->e_bf16, sl->w_prev, sp->dh_4d_tmp);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:sp->dh_4d_tmp offset:0 atIndex:0];
+                [enc setBuffer:e->dh_L offset:0 atIndex:1];
+                [enc setBytes:&d length:4 atIndex:2];
+                [enc setBytes:&nd length:4 atIndex:3];
+                dispatch_1d(enc, e->p_scatter_2x2, nd);
+
+                [enc setBuffer:sl->h_saved offset:0 atIndex:0];
+                [enc setBuffer:e->dh_L offset:0 atIndex:1];
+                [enc setBuffer:sp->dh_s_tmp offset:0 atIndex:2];
+                [enc setBytes:&d length:4 atIndex:3];
+                dispatch_groups_1d(enc, e->p_ln_unit_bwd, Nt, 256);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->g_in_vis_dw, sp->dh_s_tmp, e->x_in_buf, e->G_scratch);
+            encode_matrix_adamw(e, cb2, &sp->in_adam, e->in_proj.w, e->G_scratch,
+                                e->in_proj.M * e->in_proj.N, lr_trunk, wd, inv_bc1, inv_bc2, clip_g);
+            uint32_t td = T * d;
+            uint32_t one = 1;
+            float wd_zero = 0.0f;
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:e->pos_norm2 offset:0 atIndex:0];
+                [enc setBytes:&one length:4 atIndex:1];
+                dispatch_1d(enc, e->p_zero_f32, 1);
+
+                [enc setBuffer:sp->dh_s_tmp offset:0 atIndex:0];
+                [enc setBuffer:e->g_pos_f32 offset:0 atIndex:1];
+                [enc setBuffer:e->pos_norm2 offset:0 atIndex:2];
+                [enc setBytes:&B length:4 atIndex:3];
+                [enc setBytes:&T length:4 atIndex:4];
+                [enc setBytes:&d length:4 atIndex:5];
+                dispatch_1d(enc, e->p_pos_grad, td);
+
+                [enc setBuffer:sp->pos_adam.w_f32 offset:0 atIndex:0];
+                [enc setBuffer:e->pos offset:0 atIndex:1];
+                [enc setBuffer:sp->pos_adam.m offset:0 atIndex:2];
+                [enc setBuffer:sp->pos_adam.v offset:0 atIndex:3];
+                [enc setBuffer:e->g_pos_f32 offset:0 atIndex:4];
+                [enc setBytes:&lr_trunk length:4 atIndex:5];
+                [enc setBytes:&wd_zero length:4 atIndex:6];
+                [enc setBytes:&inv_bc1 length:4 atIndex:7];
+                [enc setBytes:&inv_bc2 length:4 atIndex:8];
+                [enc setBytes:&clip_g length:4 atIndex:9];
+                [enc setBytes:&td length:4 atIndex:10];
+                dispatch_1d(enc, e->p_mat_adamw_f32g, (td + 3) / 4);
+                [enc endEncoding];
+            }
+        }
+
+        // 4) Update all L blocks STRICTLY LOCALLY (ZERO inter-layer backprop!)
+        for (uint32_t s = 0; s < L; ++s) {
+            BlockState* blk = &e->blocks[s];
+            SpatialBlockAdam* ba = &sp->blk_adam[s];
+
+            if (s < L - 1) {
+                SpatialAuxSlot* sl = &sp->slots[s];
+                encode_gemm(cb2, &sp->g_aux_dx, sl->e_bf16, sl->w_prev, sp->dh_4d_tmp);
+                {
+                    id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                    [enc setBuffer:sp->dh_4d_tmp offset:0 atIndex:0];
+                    [enc setBuffer:e->dh_L offset:0 atIndex:1];
+                    [enc setBytes:&d length:4 atIndex:2];
+                    [enc setBytes:&nd length:4 atIndex:3];
+                    dispatch_1d(enc, e->p_scatter_2x2, nd);
+
+                    [enc setBuffer:sl->h_saved offset:0 atIndex:0];
+                    [enc setBuffer:e->dh_L offset:0 atIndex:1];
+                    [enc setBuffer:sp->dh_s_tmp offset:0 atIndex:2];
+                    [enc setBytes:&d length:4 atIndex:3];
+                    dispatch_groups_1d(enc, e->p_ln_unit_bwd, Nt, 256);
+                    [enc endEncoding];
+                }
+            } else {
+                // Top block L-1: official final residual e_L -> dh_L -> ln_f_bwd -> dh_s_tmp
+                uint32_t ntc = Nt * C;
+                {
+                    id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                    [enc setBuffer:e->e_pool_f32 offset:0 atIndex:0];
+                    [enc setBuffer:e->e_tok_bf16 offset:0 atIndex:1];
+                    [enc setBytes:&T length:4 atIndex:2];
+                    [enc setBytes:&C length:4 atIndex:3];
+                    [enc setBytes:&ntc length:4 atIndex:4];
+                    dispatch_1d(enc, e->p_bcast_vis_e, ntc);
+                    [enc endEncoding];
+                }
+                encode_gemm(cb2, &e->g_dh_from_e, e->e_tok_bf16, e->head_w_prev, e->dh_L);
+                {
+                    id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                    [enc setBuffer:sp->h_top_saved offset:0 atIndex:0];
+                    [enc setBuffer:e->dh_L offset:0 atIndex:1];
+                    [enc setBuffer:sp->dh_s_tmp offset:0 atIndex:2];
+                    [enc setBytes:&d length:4 atIndex:3];
+                    dispatch_groups_1d(enc, e->p_ln_unit_bwd, Nt, 256);
+                    [enc endEncoding];
+                }
+            }
+
+            // MLP local
+            encode_gemm(cb2, &e->g_fc2_dx, sp->dh_s_tmp, blk->fc2.w, e->tmp_4d_a);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:blk->u_mlp offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_4d_a offset:0 atIndex:1];
+                [enc setBuffer:e->tmp_4d_b offset:0 atIndex:2];
+                [enc setBuffer:e->tmp_4d_a offset:0 atIndex:3];
+                [enc setBytes:&n4d length:4 atIndex:4];
+                dispatch_1d(enc, e->p_gelu_deriv, n4d_q4);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->g_fc2_dw, sp->dh_s_tmp, e->tmp_4d_b, e->G_scratch);
+            encode_matrix_adamw(e, cb2, &ba->fc2, blk->fc2.w, e->G_scratch, d * 4 * d, lr_trunk, wd, inv_bc1, inv_bc2, clip_g);
+
+            // Intra-block MLP -> Attn residual ONLY (NEVER crosses block boundary!)
+            encode_gemm(cb2, &sp->g_fc1_dx, e->tmp_4d_a, blk->fc1.w, e->tmp_d);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:ba->h_mid offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_d offset:0 atIndex:1];
+                [enc setBuffer:e->dh_L offset:0 atIndex:2];
+                [enc setBytes:&d length:4 atIndex:3];
+                dispatch_groups_1d(enc, e->p_ln_unit_bwd, Nt, 256);
+
+                [enc setBuffer:sp->dh_s_tmp offset:0 atIndex:0];
+                [enc setBuffer:e->dh_L offset:0 atIndex:1];
+                [enc setBuffer:sp->dh_mid_tmp offset:0 atIndex:2];
+                [enc setBytes:&e->res_scale length:4 atIndex:3];
+                [enc setBytes:&nd length:4 atIndex:4];
+                dispatch_1d(enc, e->p_add_scaled, nd_q4);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->g_fc1_dw, e->tmp_4d_a, blk->x2, e->G_scratch);
+            encode_matrix_adamw(e, cb2, &ba->fc1, blk->fc1.w, e->G_scratch, 4 * d * d, lr_trunk, wd, inv_bc1, inv_bc2, clip_g);
+
+            // Attn local using dh_mid_tmp
+            encode_gemm(cb2, &e->g_o_dx, sp->dh_mid_tmp, blk->o.w, e->tmp_d);
+            encode_gemm(cb2, &e->g_o_dw, sp->dh_mid_tmp, blk->ctx, e->G_scratch);
+            encode_matrix_adamw(e, cb2, &ba->o, blk->o.w, e->G_scratch, d * d, lr_trunk, wd, inv_bc1, inv_bc2, clip_g);
+
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:blk->qkv_a offset:0 atIndex:0];
+                [enc setBuffer:e->q_h offset:0 atIndex:1];
+                [enc setBuffer:e->k_h offset:0 atIndex:2];
+                [enc setBuffer:e->v_h offset:0 atIndex:3];
+                [enc setBytes:&T length:4 atIndex:4];
+                [enc setBytes:&nh length:4 atIndex:5];
+                [enc setBytes:&dh length:4 atIndex:6];
+                [enc setBytes:&nd length:4 atIndex:7];
+                dispatch_1d(enc, e->p_split_qkv, nd);
+
+                [enc setBuffer:e->tmp_d offset:0 atIndex:0];
+                [enc setBuffer:e->dq_h offset:0 atIndex:1];
+                [enc setBytes:&T length:4 atIndex:2];
+                [enc setBytes:&nh length:4 atIndex:3];
+                [enc setBytes:&dh length:4 atIndex:4];
+                [enc setBytes:&nd length:4 atIndex:5];
+                dispatch_1d(enc, e->p_split_heads, nd);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->b_at_dctx, blk->attn, e->dq_h, e->dv_h);
+            encode_gemm(cb2, &e->b_dctx_vt, e->dq_h, e->v_h, e->scores_h);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:blk->attn offset:0 atIndex:0];
+                [enc setBuffer:e->scores_h offset:0 atIndex:1];
+                [enc setBuffer:e->ds_h offset:0 atIndex:2];
+                [enc setBytes:&T length:4 atIndex:3];
+                [enc setBytes:&e->inv_sqrt_dh length:4 atIndex:4];
+                dispatch_groups_1d(enc, e->p_attn_softmax_bwd, soft_rows, soft_tg);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->b_ds_k, e->ds_h, e->k_h, e->dq_h);
+            encode_gemm(cb2, &e->b_dst_q, e->ds_h, e->q_h, e->dk_h);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb2 computeCommandEncoder];
+                [enc setBuffer:e->dq_h offset:0 atIndex:0];
+                [enc setBuffer:e->dk_h offset:0 atIndex:1];
+                [enc setBuffer:e->dv_h offset:0 atIndex:2];
+                [enc setBuffer:e->tmp_3d offset:0 atIndex:3];
+                [enc setBytes:&T length:4 atIndex:4];
+                [enc setBytes:&nh length:4 atIndex:5];
+                [enc setBytes:&dh length:4 atIndex:6];
+                [enc setBytes:&nd length:4 atIndex:7];
+                dispatch_1d(enc, e->p_merge_dqkv, nd);
+                [enc endEncoding];
+            }
+            encode_gemm(cb2, &e->g_qkv_dw, e->tmp_3d, blk->x1, e->G_scratch);
+            encode_matrix_adamw(e, cb2, &ba->qkv, blk->qkv.w, e->G_scratch, 3 * d * d, lr_trunk, wd, inv_bc1, inv_bc2, clip_g);
+        }
+        [cb2 commit];
+        [cb2 waitUntilCompleted];
+    }
+}
+
+void ies_metal_train_step_spatial(void* handle, const void* x_ptr, const int32_t* y_ptr,
+                                  uint32_t step_idx, float lr_trunk, float lr_head, float wd,
+                                  float* out_loss) {
+    train_step_spatial_impl(handle, x_ptr, y_ptr, NULL, step_idx, lr_trunk, lr_head, wd, out_loss);
+}
+
+void ies_metal_train_step_spatial_soft(void* handle, const void* x_ptr, const float* y_soft_ptr,
+                                       uint32_t step_idx, float lr_trunk, float lr_head, float wd,
+                                       float* out_loss) {
+    train_step_spatial_impl(handle, x_ptr, NULL, y_soft_ptr, step_idx, lr_trunk, lr_head, wd, out_loss);
+}
+
+// Forward eval for Deep Supervision (boost_mode=0 -> top head logits; boost_mode=1 -> cumulative boosted logits)
+void ies_metal_forward_eval_ds(void* handle, const void* x_ptr, float* logits_out_f32) {
+    @autoreleasepool {
+        MetalEngine* e = (MetalEngine*)handle;
+        SpatialLocalState* sp = (SpatialLocalState*)e->spatial_ptr;
+        if (!sp || !sp->boost_mode) {
+            ies_metal_forward_eval(handle, x_ptr, logits_out_f32);
+            return;
+        }
+        uint32_t B = e->B, T = e->T, d = e->d, L = e->L, C = e->C, P = e->patch_dim;
+        uint32_t Nt = e->N_tok, nh = e->nh, dh = e->dh;
+        uint32_t nd = Nt * d, nd_q4 = (nd + 3) / 4;
+        uint32_t n4d = Nt * 4 * d, n4d_q4 = (n4d + 3) / 4;
+        uint32_t soft_rows = B * nh * T;
+        uint32_t soft_tg = 64;
+        uint32_t is_causal = 0;
+
+        memcpy(e->x_in_buf.contents, x_ptr, (size_t)Nt * P * 2);
+        MPSCommandBuffer* cb1 = [MPSCommandBuffer commandBufferFromCommandQueue:e->queue];
+        encode_gemm(cb1, &e->g_in_vis, e->x_in_buf, e->in_proj.w, e->h_a);
+        {
+            id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+            [enc setBuffer:e->h_a offset:0 atIndex:0];
+            [enc setBuffer:e->pos offset:0 atIndex:1];
+            [enc setBytes:&T length:4 atIndex:2];
+            [enc setBytes:&d length:4 atIndex:3];
+            [enc setBytes:&nd length:4 atIndex:4];
+            dispatch_1d(enc, e->p_add_pos, nd);
+            [enc endEncoding];
+        }
+        encode_aux_head_forward(e, sp, cb1, e->h_a, L - 1);
+
+        id<MTLBuffer> h_cur = e->h_a;
+        id<MTLBuffer> h_nxt = e->h_b;
+        for (uint32_t s = 0; s < L; ++s) {
+            BlockState* blk = &e->blocks[s];
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:h_cur offset:0 atIndex:0];
+                [enc setBuffer:blk->ln1_w offset:0 atIndex:1];
+                [enc setBuffer:blk->ln1_b offset:0 atIndex:2];
+                [enc setBuffer:e->tmp_d offset:0 atIndex:3];
+                [enc setBytes:&d length:4 atIndex:4];
+                dispatch_groups_1d(enc, e->p_layernorm, Nt, 256);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->g_qkv_fwd, e->tmp_d, blk->qkv.w, e->tmp_3d);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:e->tmp_3d offset:0 atIndex:0];
+                [enc setBuffer:e->q_h offset:0 atIndex:1];
+                [enc setBuffer:e->k_h offset:0 atIndex:2];
+                [enc setBuffer:e->v_h offset:0 atIndex:3];
+                [enc setBytes:&T length:4 atIndex:4];
+                [enc setBytes:&nh length:4 atIndex:5];
+                [enc setBytes:&dh length:4 atIndex:6];
+                [enc setBytes:&nd length:4 atIndex:7];
+                dispatch_1d(enc, e->p_split_qkv, nd);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->b_qk_t, e->q_h, e->k_h, e->scores_h);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:e->scores_h offset:0 atIndex:0];
+                [enc setBuffer:e->ds_h offset:0 atIndex:1];
+                [enc setBytes:&T length:4 atIndex:2];
+                [enc setBytes:&e->inv_sqrt_dh length:4 atIndex:3];
+                [enc setBytes:&is_causal length:4 atIndex:4];
+                dispatch_groups_1d(enc, e->p_attn_softmax, soft_rows, soft_tg);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->b_av, e->ds_h, e->v_h, e->dq_h);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:e->dq_h offset:0 atIndex:0];
+                [enc setBuffer:e->v_h offset:0 atIndex:1];
+                [enc setBytes:&T length:4 atIndex:2];
+                [enc setBytes:&nh length:4 atIndex:3];
+                [enc setBytes:&dh length:4 atIndex:4];
+                [enc setBytes:&nd length:4 atIndex:5];
+                dispatch_1d(enc, e->p_merge_heads, nd);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->g_o_fwd, e->v_h, blk->o.w, e->tmp_d);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:h_cur offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_d offset:0 atIndex:1];
+                [enc setBuffer:h_nxt offset:0 atIndex:2];
+                [enc setBytes:&e->res_scale length:4 atIndex:3];
+                [enc setBytes:&nd length:4 atIndex:4];
+                dispatch_1d(enc, e->p_res_add, nd_q4);
+
+                [enc setBuffer:h_nxt offset:0 atIndex:0];
+                [enc setBuffer:blk->ln2_w offset:0 atIndex:1];
+                [enc setBuffer:blk->ln2_b offset:0 atIndex:2];
+                [enc setBuffer:e->tmp_d offset:0 atIndex:3];
+                [enc setBytes:&d length:4 atIndex:4];
+                dispatch_groups_1d(enc, e->p_layernorm, Nt, 256);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->g_fc1_fwd, e->tmp_d, blk->fc1.w, e->tmp_4d_a);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:e->tmp_4d_a offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_4d_b offset:0 atIndex:1];
+                [enc setBytes:&n4d length:4 atIndex:2];
+                dispatch_1d(enc, e->p_gelu_fwd, n4d_q4);
+                [enc endEncoding];
+            }
+            encode_gemm(cb1, &e->g_fc2_fwd, e->tmp_4d_b, blk->fc2.w, e->tmp_d);
+            {
+                id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                [enc setBuffer:h_nxt offset:0 atIndex:0];
+                [enc setBuffer:e->tmp_d offset:0 atIndex:1];
+                [enc setBuffer:h_cur offset:0 atIndex:2];
+                [enc setBytes:&e->res_scale length:4 atIndex:3];
+                [enc setBytes:&nd length:4 atIndex:4];
+                dispatch_1d(enc, e->p_res_add, nd_q4);
+                [enc endEncoding];
+            }
+            if (s < L - 1) {
+                encode_aux_head_forward(e, sp, cb1, h_cur, s);
+            } else {
+                uint32_t bd = B * d;
+                {
+                    id<MTLComputeCommandEncoder> enc = [cb1 computeCommandEncoder];
+                    [enc setBuffer:h_cur offset:0 atIndex:0];
+                    [enc setBuffer:e->ln_f_w offset:0 atIndex:1];
+                    [enc setBuffer:e->ln_f_b offset:0 atIndex:2];
+                    [enc setBuffer:e->tmp_d offset:0 atIndex:3];
+                    [enc setBytes:&d length:4 atIndex:4];
+                    dispatch_groups_1d(enc, e->p_layernorm, Nt, 256);
+
+                    [enc setBuffer:e->tmp_d offset:0 atIndex:0];
+                    [enc setBuffer:e->hf_pool offset:0 atIndex:1];
+                    [enc setBytes:&T length:4 atIndex:2];
+                    [enc setBytes:&d length:4 atIndex:3];
+                    [enc setBytes:&bd length:4 atIndex:4];
+                    dispatch_1d(enc, e->p_mean_pool, bd);
+                    [enc endEncoding];
+                }
+                encode_gemm(cb1, &e->g_head_fwd, e->hf_pool, e->head_w, e->logits_bf16);
+            }
+        }
+        [cb1 commit];
+        [cb1 waitUntilCompleted];
+
+        memset(logits_out_f32, 0, (size_t)B * C * sizeof(float));
+        for (uint32_t slot = 0; slot < L; ++slot) {
+            SpatialAuxSlot* sl = &sp->slots[slot];
+            const uint16_t* lbf = (const uint16_t*)sl->logits.contents;
+            for (uint32_t i = 0; i < B; ++i) {
+                for (uint32_t c = 0; c < C; ++c) {
+                    logits_out_f32[(size_t)i * C + c] += bf16_to_f32(lbf[(size_t)i * C + c]) + sl->b_f32[c];
+                }
+            }
+        }
+        const uint16_t* tbf = (const uint16_t*)e->logits_bf16.contents;
+        for (uint32_t i = 0; i < B; ++i) {
+            for (uint32_t c = 0; c < C; ++c) {
+                logits_out_f32[(size_t)i * C + c] += bf16_to_f32(tbf[(size_t)i * C + c]) + e->head_b_f32[c];
+            }
+        }
     }
 }

@@ -92,6 +92,32 @@ extern "C" {
         lr_trunk: f32,
         wd: f32,
     );
+    fn ies_metal_enable_spatial_local(handle: *mut c_void, boost_mode: c_int, seed: u64);
+    fn ies_metal_train_step_spatial(
+        handle: *mut c_void,
+        x_ptr: *const c_void,
+        y_ptr: *const i32,
+        step_idx: u32,
+        lr_trunk: f32,
+        lr_head: f32,
+        wd: f32,
+        out_loss: *mut f32,
+    );
+    fn ies_metal_train_step_spatial_soft(
+        handle: *mut c_void,
+        x_ptr: *const c_void,
+        y_soft_ptr: *const f32,
+        step_idx: u32,
+        lr_trunk: f32,
+        lr_head: f32,
+        wd: f32,
+        out_loss: *mut f32,
+    );
+    fn ies_metal_forward_eval_ds(
+        handle: *mut c_void,
+        x_ptr: *const c_void,
+        logits_out_f32: *mut f32,
+    );
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -502,6 +528,97 @@ impl MetalTransformerES {
             ies_metal_local_update_with_dh(self.handle, dh_bf16.as_ptr(), lr_trunk, wd);
         }
         Ok(())
+    }
+
+    pub fn enable_spatial_local(
+        &mut self,
+        boost_mode: bool,
+        seed: u64,
+    ) -> Result<(), &'static str> {
+        if self.is_lang || self.t != 64 {
+            return Err("spatial_local requires vision mode with T=64 (8x8 patch grid)");
+        }
+        #[cfg(target_os = "macos")]
+        unsafe {
+            ies_metal_enable_spatial_local(self.handle, c_int::from(boost_mode), seed);
+        }
+        Ok(())
+    }
+
+    pub fn forward_eval_ds_vision(&self, patches_bf16: &[u16]) -> Result<Vec<f32>, &'static str> {
+        if self.is_lang || patches_bf16.len() != self.b * self.t * self.patch_dim {
+            return Err("invalid vision input length for forward_eval_ds");
+        }
+        let mut out = vec![0.0f32; self.b * self.c];
+        #[cfg(target_os = "macos")]
+        unsafe {
+            ies_metal_forward_eval_ds(self.handle, patches_bf16.as_ptr().cast(), out.as_mut_ptr());
+        }
+        Ok(out)
+    }
+
+    pub fn train_step_spatial_vision(
+        &mut self,
+        patches_bf16: &[u16],
+        labels: &[i32],
+        step_idx: u32,
+        lr_trunk: f32,
+        lr_head: f32,
+        wd: f32,
+    ) -> Result<f32, &'static str> {
+        if self.is_lang
+            || patches_bf16.len() != self.b * self.t * self.patch_dim
+            || labels.len() != self.b
+        {
+            return Err("invalid vision spatial step input length");
+        }
+        let mut loss = 0.0f32;
+        #[cfg(target_os = "macos")]
+        unsafe {
+            ies_metal_train_step_spatial(
+                self.handle,
+                patches_bf16.as_ptr().cast(),
+                labels.as_ptr(),
+                step_idx,
+                lr_trunk,
+                lr_head,
+                wd,
+                &mut loss,
+            );
+        }
+        Ok(loss)
+    }
+
+    pub fn train_step_spatial_vision_soft(
+        &mut self,
+        patches_bf16: &[u16],
+        y_soft: &[f32],
+        step_idx: u32,
+        lr_trunk: f32,
+        lr_head: f32,
+        wd: f32,
+    ) -> Result<f32, &'static str> {
+        if self.is_lang
+            || patches_bf16.len() != self.b * self.t * self.patch_dim
+            || y_soft.len() != self.b * self.c
+        {
+            return Err("invalid vision spatial soft-target input length");
+        }
+        let mut loss = 0.0f32;
+        #[cfg(target_os = "macos")]
+        unsafe {
+            ies_metal_train_step_spatial_soft(
+                self.handle,
+                patches_bf16.as_ptr().cast(),
+                y_soft.as_ptr(),
+                step_idx,
+                lr_trunk,
+                lr_head,
+                wd,
+                &mut loss,
+            );
+        }
+        Ok(loss)
     }
 }
 

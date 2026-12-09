@@ -362,6 +362,131 @@ impl MetalTransformerES {
         py.detach(|| self.0.local_update_with_dh(&dh, lr_trunk, wd))
             .map_err(metal_err)
     }
+
+    #[pyo3(signature=(boost_mode=false, seed=9001))]
+    fn enable_spatial_local(&mut self, boost_mode: bool, seed: u64) -> PyResult<()> {
+        self.0
+            .enable_spatial_local(boost_mode, seed)
+            .map_err(metal_err)
+    }
+
+    fn forward_eval_ds(&self, py: Python<'_>, x_bytes: &[u8]) -> PyResult<Vec<f32>> {
+        let patches = bytes_as_u16_slice(x_bytes)?;
+        py.detach(|| self.0.forward_eval_ds_vision(&patches))
+            .map_err(metal_err)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature=(x_batches, y_batches, lr_trunk, lr_head, wd=0.05, step_offset=0))]
+    fn train_epoch_spatial<'py>(
+        &mut self,
+        py: Python<'py>,
+        x_batches: Vec<Vec<u8>>,
+        y_batches: Vec<Vec<u8>>,
+        lr_trunk: f32,
+        lr_head: f32,
+        wd: f32,
+        step_offset: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        if x_batches.len() != y_batches.len() || x_batches.is_empty() {
+            return Err(PyValueError::new_err(
+                "x_batches and y_batches must be non-empty and equal length",
+            ));
+        }
+        let ys: Vec<Vec<i32>> = y_batches
+            .iter()
+            .map(|b| bytes_as_i32_slice(b))
+            .collect::<PyResult<_>>()?;
+        let xs: Vec<Vec<u16>> = x_batches
+            .iter()
+            .map(|b| bytes_as_u16_slice(b))
+            .collect::<PyResult<_>>()?;
+        let n_steps = ys.len();
+        let (last_loss, alloc_b, drv_b) = py
+            .detach(|| {
+                let mut last_loss = 0.0f32;
+                for step_0 in 0..n_steps {
+                    let step = (step_offset + step_0 + 1) as u32;
+                    last_loss = self.0.train_step_spatial_vision(
+                        &xs[step_0],
+                        &ys[step_0],
+                        step,
+                        lr_trunk,
+                        lr_head,
+                        wd,
+                    )?;
+                }
+                let mem = self.0.memory_stats();
+                Ok::<_, &'static str>((last_loss, mem.alloc_bytes, mem.driver_bytes))
+            })
+            .map_err(metal_err)?;
+        let d = PyDict::new(py);
+        d.set_item("backprop_steps", 0usize)?;
+        d.set_item("last_loss", last_loss)?;
+        d.set_item("alloc_bytes", alloc_b)?;
+        d.set_item("driver_bytes", drv_b)?;
+        Ok(d)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature=(x_batches, y_soft_batches, lr_trunk, lr_head, wd=0.05, step_offset=0))]
+    fn train_epoch_spatial_soft<'py>(
+        &mut self,
+        py: Python<'py>,
+        x_batches: Vec<Vec<u8>>,
+        y_soft_batches: Vec<Vec<u8>>,
+        lr_trunk: f32,
+        lr_head: f32,
+        wd: f32,
+        step_offset: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        if x_batches.len() != y_soft_batches.len() || x_batches.is_empty() {
+            return Err(PyValueError::new_err(
+                "x_batches and y_soft_batches must be non-empty and equal length",
+            ));
+        }
+        let ys: Vec<Vec<f32>> = y_soft_batches
+            .iter()
+            .map(|b| {
+                let (chunks, rem) = b.as_chunks::<4>();
+                if !rem.is_empty() {
+                    return Err(PyValueError::new_err(
+                        "byte buffer length must be a multiple of 4",
+                    ));
+                }
+                Ok(chunks.iter().map(|c| f32::from_ne_bytes(*c)).collect())
+            })
+            .collect::<PyResult<_>>()?;
+        let xs: Vec<Vec<u16>> = x_batches
+            .iter()
+            .map(|b| bytes_as_u16_slice(b))
+            .collect::<PyResult<_>>()?;
+        let n_steps = ys.len();
+        let (last_loss, alloc_b, drv_b) = py
+            .detach(|| {
+                let mut last_loss = 0.0f32;
+                for step_0 in 0..n_steps {
+                    let step = (step_offset + step_0 + 1) as u32;
+                    last_loss = self.0.train_step_spatial_vision_soft(
+                        &xs[step_0],
+                        &ys[step_0],
+                        step,
+                        lr_trunk,
+                        lr_head,
+                        wd,
+                    )?;
+                }
+                let mem = self.0.memory_stats();
+                Ok::<_, &'static str>((last_loss, mem.alloc_bytes, mem.driver_bytes))
+            })
+            .map_err(metal_err)?;
+        let d = PyDict::new(py);
+        d.set_item("backprop_steps", 0usize)?;
+        d.set_item("last_loss", last_loss)?;
+        d.set_item("alloc_bytes", alloc_b)?;
+        d.set_item("driver_bytes", drv_b)?;
+        Ok(d)
+    }
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

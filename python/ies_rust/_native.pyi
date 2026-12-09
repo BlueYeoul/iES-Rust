@@ -239,3 +239,25 @@ class MetalTransformerES:
     def local_update_with_dh(
         self, dh_bytes: bytes, lr_trunk: float, wd: float = 0.01
     ) -> None: ...
+    def enable_spatial_local(
+        self, boost_mode: bool = False, seed: int = 9001
+    ) -> None: ...
+    def forward_eval_ds(self, x_bytes: bytes) -> list[float]: ...
+    def train_epoch_spatial(
+        self,
+        x_batches: list[bytes],
+        y_batches: list[bytes],
+        lr_trunk: float,
+        lr_head: float,
+        wd: float = 0.05,
+        step_offset: int = 0,
+    ) -> dict[str, float | int]: ...
+    def train_epoch_spatial_soft(
+        self,
+        x_batches: list[bytes],
+        y_soft_batches: list[bytes],
+        lr_trunk: float,
+        lr_head: float,
+        wd: float = 0.05,
+        step_offset: int = 0,
+    ) -> dict[str, float | int]: ...
